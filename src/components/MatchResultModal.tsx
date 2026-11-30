@@ -61,7 +61,15 @@ export const MatchResultModal: React.FC<MatchResultModalProps> = ({
 
         {/* Heading */}
         <h3 className="font-display font-black text-2xl uppercase tracking-wider mb-1">
-          {isVictory ? (
+          {matchRecord.stake === 0 ? (
+            isVictory ? (
+              <span className="text-cyan-300">TU GAGNES !</span>
+            ) : isDefeat ? (
+              <span className="text-red-400">L'ORDINATEUR GAGNE</span>
+            ) : (
+              <span className="text-slate-300">MATCH NUL</span>
+            )
+          ) : isVictory ? (
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500">
               VICTOIRE ÉCLATANTE !
             </span>
@@ -73,8 +81,11 @@ export const MatchResultModal: React.FC<MatchResultModalProps> = ({
         </h3>
 
         <p className="text-xs text-slate-300 mb-4">
-          Duel contre <strong>{matchRecord.opponentName}</strong> (
-          {matchRecord.gameType === 'chess' ? 'Échecs' : 'Tap Race'})
+          {matchRecord.stake === 0 ? (
+            <>Entraînement contre l'ordinateur ({matchRecord.gameType === 'chess' ? 'Échecs' : 'Tap Race'})</>
+          ) : (
+            <>Duel contre <strong>{matchRecord.opponentName}</strong> ({matchRecord.gameType === 'chess' ? 'Échecs' : 'Tap Race'})</>
+          )}
         </p>
 
         {/* Scores summary */}
@@ -97,35 +108,42 @@ export const MatchResultModal: React.FC<MatchResultModalProps> = ({
         )}
 
         {/* Token Accounting Breakdown */}
-        <div className="bg-[#131b2e] border border-slate-700/60 rounded-xl p-3.5 mb-4 text-xs space-y-1.5 text-left">
-          <div className="flex justify-between text-slate-300">
-            <span>Mise engagée :</span>
-            <span className="font-medium text-white">{matchRecord.stake.toLocaleString()} jetons</span>
+        {matchRecord.stake === 0 ? (
+          <div className="bg-[#131b2e] border border-cyan-500/40 rounded-xl p-3.5 mb-4 text-xs space-y-1.5 text-center">
+            <span className="font-display font-bold text-cyan-400 text-sm block">Mode Entraînement · 0 jeton</span>
+            <p className="text-slate-300 text-[11px]">Zéro jeton, zéro commission, zéro changement ELO.</p>
           </div>
-          <div className="flex justify-between text-slate-300">
-            <span>Cagnotte totale du match :</span>
-            <span className="font-medium text-white">{matchRecord.totalPot.toLocaleString()} jetons</span>
-          </div>
-          <div className="flex justify-between text-slate-400">
-            <span>Commission plateforme (15%) :</span>
-            <span className="text-amber-400 font-medium">-{matchRecord.platformFee.toLocaleString()} jetons</span>
-          </div>
+        ) : (
+          <div className="bg-[#131b2e] border border-slate-700/60 rounded-xl p-3.5 mb-4 text-xs space-y-1.5 text-left">
+            <div className="flex justify-between text-slate-300">
+              <span>Mise engagée :</span>
+              <span className="font-medium text-white">{matchRecord.stake.toLocaleString()} jetons</span>
+            </div>
+            <div className="flex justify-between text-slate-300">
+              <span>Cagnotte totale du match :</span>
+              <span className="font-medium text-white">{matchRecord.totalPot.toLocaleString()} jetons</span>
+            </div>
+            <div className="flex justify-between text-slate-400">
+              <span>Commission plateforme (15%) :</span>
+              <span className="text-amber-400 font-medium">-{matchRecord.platformFee.toLocaleString()} jetons</span>
+            </div>
 
-          <div className="pt-2 border-t border-slate-700/80 flex justify-between items-center text-sm">
-            <span className="font-bold text-white">Crédité au solde :</span>
-            <span
-              className={`font-display font-bold text-base ${
-                isVictory ? 'text-emerald-400' : isDraw ? 'text-cyan-300' : 'text-slate-400'
-              }`}
-            >
-              {isVictory
-                ? `+${matchRecord.payout.toLocaleString()} jetons`
-                : isDraw
-                ? `${matchRecord.stake.toLocaleString()} jetons (remboursé)`
-                : `0 jeton`}
-            </span>
+            <div className="pt-2 border-t border-slate-700/80 flex justify-between items-center text-sm">
+              <span className="font-bold text-white">Crédité au solde :</span>
+              <span
+                className={`font-display font-bold text-base ${
+                  isVictory ? 'text-emerald-400' : isDraw ? 'text-cyan-300' : 'text-slate-400'
+                }`}
+              >
+                {isVictory
+                  ? `+${matchRecord.payout.toLocaleString()} jetons`
+                  : isDraw
+                  ? `${matchRecord.stake.toLocaleString()} jetons (remboursé)`
+                  : `0 jeton`}
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Disclaimer */}
         <p className="text-[10px] text-slate-400 italic mb-5">

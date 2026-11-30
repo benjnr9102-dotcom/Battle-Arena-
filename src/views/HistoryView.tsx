@@ -123,7 +123,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
                     <span className="text-[11px]">{formattedDate}</span>
                     <span>·</span>
                     <span className="font-display font-semibold text-cyan-300 uppercase">
-                      {isChess ? 'Échecs' : 'Tap Race'}
+                      {match.stake === 0 ? (isChess ? 'Échecs (Entraînement)' : 'Tap Race (Entraînement)') : (isChess ? 'Échecs' : 'Tap Race')}
                     </span>
                   </div>
 
@@ -140,12 +140,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
                     {isVictory ? (
                       <>
                         <Trophy className="w-3 h-3 text-emerald-400" />
-                        VICTOIRE
+                        {match.stake === 0 ? 'TU GAGNES' : 'VICTOIRE'}
                       </>
                     ) : isDefeat ? (
                       <>
                         <Frown className="w-3 h-3 text-red-400" />
-                        DÉFAITE
+                        {match.stake === 0 ? 'ORDINATEUR GAGNE' : 'DÉFAITE'}
                       </>
                     ) : (
                       <>
@@ -159,14 +159,20 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
                 {/* Opponent & Scores */}
                 <div className="flex items-center justify-between bg-[#090d16]/70 border border-slate-800/80 rounded-xl p-2.5">
                   <div className="flex items-center gap-2.5">
-                    <img
-                      src={match.opponentAvatar}
-                      alt={match.opponentName}
-                      className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-700"
-                    />
+                    {match.stake === 0 ? (
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-600 to-blue-700 flex items-center justify-center text-white text-base ring-1 ring-slate-700">
+                        🤖
+                      </div>
+                    ) : (
+                      <img
+                        src={match.opponentAvatar}
+                        alt={match.opponentName}
+                        className="w-9 h-9 rounded-full object-cover ring-1 ring-slate-700"
+                      />
+                    )}
                     <div>
                       <h4 className="font-display font-bold text-sm text-white">
-                        {match.opponentName}
+                        {match.stake === 0 ? 'Ordinateur' : match.opponentName}
                       </h4>
                       <p className="text-[11px] text-slate-400">
                         {match.playerScore && match.opponentScore
@@ -180,31 +186,41 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
                   <div className="text-right">
                     <div
                       className={`font-display font-bold text-sm ${
-                        isVictory
+                        match.stake === 0
+                          ? 'text-cyan-300'
+                          : isVictory
                           ? 'text-emerald-400'
                           : isDraw
                           ? 'text-cyan-300'
                           : 'text-red-400'
                       }`}
                     >
-                      {isVictory
+                      {match.stake === 0
+                        ? '0 ₿ (Entr.)'
+                        : isVictory
                         ? `+${match.payout.toLocaleString()} ₿`
                         : isDraw
                         ? `${match.stake} ₿ (remboursé)`
                         : `-${match.stake} ₿`}
                     </div>
                     <span className="text-[10px] text-slate-400">
-                      Mise: {match.stake} ₿
+                      {match.stake === 0 ? 'Mode Entraînement' : `Mise: ${match.stake} ₿`}
                     </span>
                   </div>
                 </div>
 
                 {/* Financial breakdown row: Platform fee */}
                 <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800/60 px-1">
-                  <span>Cagnotte match : {match.totalPot.toLocaleString()} jetons</span>
-                  <span className="text-amber-400/90 font-medium">
-                    Commission 15% : -{match.platformFee.toLocaleString()} jetons
-                  </span>
+                  {match.stake === 0 ? (
+                    <span className="text-cyan-400">Mode Entraînement · 0 jeton · Zéro commission</span>
+                  ) : (
+                    <>
+                      <span>Cagnotte match : {match.totalPot.toLocaleString()} jetons</span>
+                      <span className="text-amber-400/90 font-medium">
+                        Commission 15% : -{match.platformFee.toLocaleString()} jetons
+                      </span>
+                    </>
+                  )}
                 </div>
 
                 {match.notes && (

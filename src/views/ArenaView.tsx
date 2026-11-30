@@ -10,6 +10,7 @@ interface ArenaViewProps {
   onResumeMatch?: () => void;
   onResignActiveMatch?: () => void;
   onOpenChallenge: (opponent: Opponent, gameType: GameType) => void;
+  onStartTraining: (gameType: GameType) => void;
   onGoToLobby: () => void;
 }
 
@@ -20,28 +21,11 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
   onResumeMatch,
   onResignActiveMatch,
   onOpenChallenge,
+  onStartTraining,
   onGoToLobby,
 }) => {
   // Real registered opponents
-  const firstOpponent = opponents[0];
   const quickOpponents = opponents.slice(0, 3);
-
-  // Fallback sparring partner if user is the only one registered so far
-  const defaultSparringPartner: Opponent = {
-    id: 'bot_sparring_fide',
-    name: 'Champion_IA',
-    avatar: '',
-    level: 25,
-    winRate: 65,
-    chessElo: 1550,
-    defaultStake: 500,
-    status: 'ready',
-    tapRaceAvgSpeed: 10.2,
-    bio: 'Partenaire d’entraînement tactique officiel.',
-    region: 'Arène Virtuelle',
-  };
-
-  const opponentToChallenge = firstOpponent || defaultSparringPartner;
 
   return (
     <div className="w-full max-w-md mx-auto p-3.5 space-y-4 pb-24">
@@ -146,7 +130,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
               <button
-                onClick={() => onOpenChallenge(opponentToChallenge, 'chess')}
+                onClick={() => onStartTraining('chess')}
                 className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 shadow-md shadow-cyan-500/20 transition active:scale-95"
               >
                 <span>S'entraîner</span>
@@ -190,7 +174,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
               <button
-                onClick={() => onOpenChallenge(opponentToChallenge, 'taprace')}
+                onClick={() => onStartTraining('taprace')}
                 className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-400 hover:to-red-500 shadow-md shadow-amber-500/20 transition active:scale-95"
               >
                 <span>S'entraîner</span>

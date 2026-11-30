@@ -902,64 +902,85 @@ export default function App() {
     }
   };
 
+  const handleStartTraining = (gameType: GameType) => {
+    const computerOpponent: Opponent = {
+      id: 'computer_bot',
+      name: 'Ordinateur',
+      avatar: '',
+      level: 1,
+      winRate: 50,
+      chessElo: 1200,
+      defaultStake: 0,
+      status: 'ready',
+      tapRaceAvgSpeed: 10.0,
+      bio: 'Intelligence Artificielle',
+      region: 'Entraînement',
+    };
+    setActiveGame({ opponent: computerOpponent, gameType, stake: 0 });
+  };
+
   // Challenge Flow Step 3: Game Ends -> Process tokens & commission in Firestore -> Show Results
   const handleFinishGame = async (result: 'victory' | 'defeat' | 'draw', scoreDetail?: string, notes?: string) => {
     if (!activeGame || !currentUser) return;
 
     const stake = activeGame.stake;
-    const totalPot = stake * 2;
-    const platformFee = Math.round(totalPot * 0.15);
-    const winnerPayout = totalPot - platformFee;
+    const isTraining = stake === 0;
 
     let payout = 0;
     const userDocRef = doc(db, 'users', currentUser.uid);
 
     try {
-      if (result === 'victory') {
-        payout = winnerPayout;
-        // Stake was already deducted at start, add winner payout
-        await updateDoc(userDocRef, {
-          jetons: increment(winnerPayout),
-          victories: increment(1),
-          totalMatches: increment(1),
-          totalTokensWon: increment(winnerPayout),
-          totalFeesPaid: increment(platformFee),
-          xp: increment(150),
-          chessElo: activeGame.gameType === 'chess' ? increment(15) : increment(0),
-        });
-      } else if (result === 'defeat') {
-        payout = 0;
-        await updateDoc(userDocRef, {
-          defeats: increment(1),
-          totalMatches: increment(1),
-          xp: increment(40),
-          chessElo: activeGame.gameType === 'chess' ? increment(-10) : increment(0),
-        });
-      } else {
-        // Draw: refund initial stake completely, no platform fee
-        payout = stake;
-        await updateDoc(userDocRef, {
-          jetons: increment(stake),
-          draws: increment(1),
-          totalMatches: increment(1),
-          xp: increment(75),
-        });
+      if (!isTraining) {
+        const totalPot = stake * 2;
+        const platformFee = Math.round(totalPot * 0.15);
+        const winnerPayout = totalPot - platformFee;
+
+        if (result === 'victory') {
+          payout = winnerPayout;
+          // Stake was already deducted at start, add winner payout
+          await updateDoc(userDocRef, {
+            jetons: increment(winnerPayout),
+            victories: increment(1),
+            totalMatches: increment(1),
+            totalTokensWon: increment(winnerPayout),
+            totalFeesPaid: increment(platformFee),
+            xp: increment(150),
+            chessElo: activeGame.gameType === 'chess' ? increment(15) : increment(0),
+          });
+        } else if (result === 'defeat') {
+          payout = 0;
+          await updateDoc(userDocRef, {
+            defeats: increment(1),
+            totalMatches: increment(1),
+            xp: increment(40),
+            chessElo: activeGame.gameType === 'chess' ? increment(-10) : increment(0),
+          });
+        } else {
+          // Draw: refund initial stake completely, no platform fee
+          payout = stake;
+          await updateDoc(userDocRef, {
+            jetons: increment(stake),
+            draws: increment(1),
+            totalMatches: increment(1),
+            xp: increment(75),
+          });
+        }
       }
 
       // Record in local history
       const newRecord: MatchRecord = {
         id: `match_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
         gameType: activeGame.gameType,
-        opponentName: activeGame.opponent.name,
-        opponentAvatar: activeGame.opponent.avatar,
+        opponentName: isTraining ? 'Ordinateur' : activeGame.opponent.name,
+        opponentAvatar: isTraining ? '' : activeGame.opponent.avatar,
         stake,
-        totalPot,
-        platformFee: result === 'draw' ? 0 : platformFee,
+        totalPot: isTraining ? 0 : stake * 2,
+        platformFee: isTraining || result === 'draw' ? 0 : Math.round(stake * 2 * 0.15),
         payout,
         result,
         playerScore: scoreDetail,
         date: new Date().toISOString(),
-        notes,
+        notes: isTraining ? (notes || 'Entraînement contre l\'ordinateur') : notes,
       };
 
       StorageService.addMatchRecord(newRecord);
@@ -1210,6 +1231,7 @@ export default function App() {
                   setShowBannerResignConfirm(true);
                 }}
                 onOpenChallenge={(opp, gameType) => handleOpenChallenge(opp, gameType, 'local')}
+                onStartTraining={handleStartTraining}
                 onGoToLobby={() => setCurrentTab('lobby')}
               />
             )}

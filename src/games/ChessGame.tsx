@@ -350,16 +350,14 @@ export const ChessGame: React.FC<ChessGameProps> = ({
       <div className="bg-[#131b2e] border border-slate-700/80 rounded-xl p-2.5 mb-2.5 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="relative">
-            <img
-              src={opponent.avatar}
-              alt={opponent.name}
-              className="w-10 h-10 rounded-full object-cover ring-2 ring-slate-600"
-            />
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-600 to-blue-700 flex items-center justify-center text-white text-lg ring-2 ring-slate-600">
+              🤖
+            </div>
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 absolute bottom-0 right-0 ring-2 ring-[#131b2e]"></span>
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-display font-bold text-sm text-white">Entraînement contre l'ordinateur</span>
+              <span className="font-display font-bold text-sm text-white">Ordinateur</span>
             </div>
             <div className="flex items-center gap-1 text-[11px] text-slate-400">
               <span>Mode Entraînement · 0 jeton</span>

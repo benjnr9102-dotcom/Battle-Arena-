@@ -199,7 +199,7 @@ export const TapRaceGame: React.FC<TapRaceGameProps> = ({
                 TAP RACE
               </span>
               <span className="text-[10px] text-slate-400 block">
-                Duel 15 secondes
+                Mode Entraînement · 0 jeton
               </span>
             </div>
           </div>
