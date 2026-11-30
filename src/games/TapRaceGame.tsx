@@ -240,12 +240,8 @@ export const TapRaceGame: React.FC<TapRaceGameProps> = ({
           <div>
             <div className="flex justify-between items-center text-xs mb-1">
               <span className="font-display font-bold text-slate-300 flex items-center gap-1.5">
-                <img
-                  src={opponent.avatar}
-                  alt={opponent.name}
-                  className="w-4 h-4 rounded-full object-cover"
-                />
-                {opponent.name}
+                <span className="w-4 h-4 rounded-full bg-slate-700 flex items-center justify-center text-[9px] text-white font-bold">IA</span>
+                ORDINATEUR
               </span>
               <span className="font-mono font-black text-slate-300 text-sm">
                 {opponentTaps}

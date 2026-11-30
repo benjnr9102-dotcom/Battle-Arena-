@@ -74,7 +74,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
             ARÈNE OFFICIELLE
           </h2>
           <p className="text-xs text-slate-300 leading-relaxed mb-3">
-            Défiez d'autres joueurs aux échecs ou en tap race avec vos jetons virtuels.
+            Entraîne-toi contre l'ordinateur ou défie un vrai joueur depuis le Lobby.
           </p>
 
           {/* Quick Metrics */}
@@ -141,18 +141,21 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
             </div>
 
             <p className="text-xs text-slate-300 mb-3 leading-relaxed">
-              Affrontez un adversaire sur un véritable échiquier tactile. Chronomètre 5 min par joueur, analyse des menaces et arbitrage officiel.
+              Affronte l'intelligence artificielle sur un véritable échiquier tactile.
             </p>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
-              <div className="text-[11px] text-slate-400">
-                Adversaire : <strong className="text-white">{opponentToChallenge.name}</strong>
-              </div>
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
               <button
                 onClick={() => onOpenChallenge(opponentToChallenge, 'chess')}
-                className="flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-display font-bold text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 shadow-md shadow-cyan-500/20 transition active:scale-95"
+                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 shadow-md shadow-cyan-500/20 transition active:scale-95"
               >
-                <span>DÉFIER</span>
+                <span>S'entraîner</span>
+              </button>
+              <button
+                onClick={onGoToLobby}
+                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-cyan-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"
+              >
+                <span>Défier un joueur</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -182,18 +185,21 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
             </div>
 
             <p className="text-xs text-slate-300 mb-3 leading-relaxed">
-              Deux joueurs s'affrontent sur un bouton tactile ultra-réactif. Le joueur avec le plus de tapotements en 15 secondes remporte la mise.
+              Affronte l'ordinateur sur un bouton tactile ultra-réactif pendant 15 secondes.
             </p>
 
-            <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
-              <div className="text-[11px] text-slate-400">
-                Durée du duel : <strong className="text-cyan-400">15 secondes chrono</strong>
-              </div>
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
               <button
                 onClick={() => onOpenChallenge(opponentToChallenge, 'taprace')}
-                className="flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-display font-bold text-white bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-400 hover:to-red-500 shadow-md shadow-amber-500/20 transition active:scale-95"
+                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-400 hover:to-red-500 shadow-md shadow-amber-500/20 transition active:scale-95"
               >
-                <span>DÉFIER</span>
+                <span>S'entraîner</span>
+              </button>
+              <button
+                onClick={onGoToLobby}
+                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-amber-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"
+              >
+                <span>Défier un joueur</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

@@ -105,8 +105,11 @@ export const IncomingInviteModal: React.FC<IncomingInviteModalProps> = ({
           </span>
         </h3>
 
-        <p className="text-[11px] text-slate-400 mb-4">
+        <p className="text-[11px] text-slate-400 mb-1">
           Aucun jeton n'est prélevé à cette étape.
+        </p>
+        <p className="text-[10px] text-cyan-300 font-medium bg-cyan-950/60 border border-cyan-800/60 rounded-lg p-1.5 mb-4">
+          Duel amical : les jetons ne sont pas encore échangés en duel en ligne.
         </p>
 
         {errorMessage && (

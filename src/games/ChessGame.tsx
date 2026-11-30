@@ -359,13 +359,10 @@ export const ChessGame: React.FC<ChessGameProps> = ({
           </div>
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-display font-bold text-sm text-white">{opponent.name}</span>
-              <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.2 rounded font-mono">
-                {opponent.chessElo} ELO
-              </span>
+              <span className="font-display font-bold text-sm text-white">Entraînement contre l'ordinateur</span>
             </div>
             <div className="flex items-center gap-1 text-[11px] text-slate-400">
-              <span>Noirs</span>
+              <span>Mode Entraînement · 0 jeton</span>
               {isAiThinking && (
                 <span className="text-cyan-400 animate-pulse font-medium">· Réfléchit...</span>
               )}

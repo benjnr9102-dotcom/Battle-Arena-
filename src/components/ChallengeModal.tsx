@@ -208,7 +208,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
         </div>
 
         {/* Security Rule Note */}
-        <div className="bg-slate-900/60 rounded-lg p-2.5 mb-4 flex items-start gap-2 border border-slate-800 text-[11px] text-slate-400">
+        <div className="bg-slate-900/60 rounded-lg p-2.5 mb-2 flex items-start gap-2 border border-slate-800 text-[11px] text-slate-400">
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
           <span>
             {isInviteMode
@@ -216,6 +216,12 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
               : "Règle de jeu : aucun jeton n'est prélevé avant votre confirmation."}
           </span>
         </div>
+
+        {isInviteMode && (
+          <div className="p-2 rounded-lg bg-cyan-950/60 border border-cyan-800/60 text-[10px] text-cyan-300 font-medium mb-4 text-center">
+            Duel amical : les jetons ne sont pas encore échangés en duel en ligne.
+          </div>
+        )}
 
         {/* Balance Warning */}
         {!hasEnoughTokens && (
