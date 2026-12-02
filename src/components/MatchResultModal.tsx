@@ -82,9 +82,25 @@ export const MatchResultModal: React.FC<MatchResultModalProps> = ({
 
         <p className="text-xs text-slate-300 mb-4">
           {matchRecord.stake === 0 ? (
-            <>Entraînement contre l'ordinateur ({matchRecord.gameType === 'chess' ? 'Échecs' : 'Tap Race'})</>
+            <>
+              Entraînement contre l'ordinateur (
+              {matchRecord.gameType === 'chess'
+                ? 'Échecs'
+                : matchRecord.gameType === 'connect4'
+                ? 'Puissance 4'
+                : 'Tap Race'}
+              )
+            </>
           ) : (
-            <>Duel contre <strong>{matchRecord.opponentName}</strong> ({matchRecord.gameType === 'chess' ? 'Échecs' : 'Tap Race'})</>
+            <>
+              Duel contre <strong>{matchRecord.opponentName}</strong> (
+              {matchRecord.gameType === 'chess'
+                ? 'Échecs'
+                : matchRecord.gameType === 'connect4'
+                ? 'Puissance 4'
+                : 'Tap Race'}
+              )
+            </>
           )}
         </p>
 

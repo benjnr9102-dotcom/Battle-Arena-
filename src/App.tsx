@@ -45,7 +45,9 @@ import { ProfileView } from './views/ProfileView';
 
 import { ChessGame } from './games/ChessGame';
 import { TapRaceGame } from './games/TapRaceGame';
+import { Connect4Game } from './games/Connect4Game';
 import { OnlineChessGame } from './games/OnlineChessGame';
+import { OnlineConnect4Game } from './games/OnlineConnect4Game';
 
 import { StorageService } from './services/storage';
 import {
@@ -61,6 +63,12 @@ import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { Swords, Loader2, Mail, RefreshCw, Send, CheckCircle2 } from 'lucide-react';
 
 const VALID_STAKES = [200, 500, 1000, 2000] as const;
+
+function normalizeGameType(game: any): GameType {
+  if (game === 'taprace') return 'taprace';
+  if (game === 'connect4') return 'connect4';
+  return 'chess';
+}
 
 function getCreatedAtMs(createdAt: any): number | null {
   if (!createdAt) return null;
@@ -282,13 +290,20 @@ export default function App() {
           return;
         }
 
+        const matchGame = normalizeGameType(data.game);
         setResumableMatch({
           id: snap.id,
-          fromUid: data.whiteUid,
-          toUid: data.blackUid,
-          fromPseudo: data.whitePseudo || 'Joueur Blanc',
-          toPseudo: data.blackPseudo || 'Joueur Noir',
-          game: 'chess',
+          fromUid: matchGame === 'connect4' ? data.blackUid : data.whiteUid,
+          toUid: matchGame === 'connect4' ? data.whiteUid : data.blackUid,
+          fromPseudo:
+            matchGame === 'connect4'
+              ? data.blackPseudo || 'Joueur Noir'
+              : data.whitePseudo || 'Joueur Blanc',
+          toPseudo:
+            matchGame === 'connect4'
+              ? data.whitePseudo || 'Joueur Blanc'
+              : data.blackPseudo || 'Joueur Noir',
+          game: matchGame,
           stake: (Number(data.stake) || 1000) as ChallengeStake,
           status: 'accepted',
         });
@@ -404,7 +419,7 @@ export default function App() {
               toUid: data.toUid,
               fromPseudo: data.fromPseudo || 'Joueur',
               toPseudo: data.toPseudo || 'Adversaire',
-              game: data.game === 'taprace' ? 'taprace' : 'chess',
+              game: normalizeGameType(data.game),
               stake: Number(data.stake) as ChallengeStake,
               status: 'pending',
               createdAt: data.createdAt,
@@ -446,6 +461,9 @@ export default function App() {
           if (prev.status === nextStatus) return prev;
           if (nextStatus === 'accepted' && prev.game === 'chess') {
             setActiveOnlineChessInvite(prev);
+          } else if (nextStatus === 'accepted' && prev.game === 'connect4') {
+            setActiveOnlineChessInvite(prev);
+            return null;
           }
           return {
             ...prev,
@@ -527,7 +545,7 @@ export default function App() {
             toUid: data.toUid,
             fromPseudo: data.fromPseudo || 'Un joueur',
             toPseudo: data.toPseudo || 'Vous',
-            game: data.game === 'taprace' ? 'taprace' : 'chess',
+            game: normalizeGameType(data.game),
             stake: Number(data.stake) as ChallengeStake,
             status: 'pending',
             createdAt: data.createdAt,
@@ -615,7 +633,7 @@ export default function App() {
           activeIncomingInviteRef.current = null;
           setActiveIncomingInvite(null);
           setIncomingError('');
-          if (acceptedInv && acceptedInv.game === 'chess') {
+          if (acceptedInv && (acceptedInv.game === 'chess' || acceptedInv.game === 'connect4')) {
             setActiveOnlineChessInvite(acceptedInv);
           } else {
             setIncomingAcceptedMsg('Défi accepté ! Le duel en ligne arrive bientôt.');
@@ -684,7 +702,7 @@ export default function App() {
     if (mode === 'invite' && outgoingInvite?.status === 'pending') {
       return;
     }
-    if (mode === 'invite' && gameType === 'chess' && hasActiveChessMatch) {
+    if (mode === 'invite' && (gameType === 'chess' || gameType === 'connect4') && hasActiveChessMatch) {
       return;
     }
     setInviteSubmitError('');
@@ -698,7 +716,7 @@ export default function App() {
     // Lobby real player invitation mode (NO local game, NO token debit/credit)
     if (challengeTarget?.mode === 'invite') {
       if (isSubmittingInvite) return;
-      if (gameType === 'chess' && hasActiveChessMatch) {
+      if ((gameType === 'chess' || gameType === 'connect4') && hasActiveChessMatch) {
         setInviteSubmitError("Termine ta partie en cours avant d'en lancer une autre.");
         return;
       }
@@ -721,7 +739,7 @@ export default function App() {
         return;
       }
 
-      const validGame: GameType = gameType === 'taprace' ? 'taprace' : 'chess';
+      const validGame: GameType = normalizeGameType(gameType);
 
       setIsSubmittingInvite(true);
       setInviteSubmitError('');
@@ -806,7 +824,7 @@ export default function App() {
   const handleAcceptIncomingInvite = async (invite: ChallengeInvite) => {
     if (isRespondingInvite) return;
 
-    if (invite.game === 'chess' && hasActiveChessMatch) {
+    if ((invite.game === 'chess' || invite.game === 'connect4') && hasActiveChessMatch) {
       setIncomingError("Termine ta partie en cours avant d'en lancer une autre.");
       return;
     }
@@ -821,7 +839,7 @@ export default function App() {
       });
       setActiveIncomingInvite(null);
 
-      if (invite.game === 'chess') {
+      if (invite.game === 'chess' || invite.game === 'connect4') {
         setActiveOnlineChessInvite(invite);
       } else {
         setIncomingAcceptedMsg('Défi accepté ! Le duel en ligne arrive bientôt.');
@@ -843,7 +861,10 @@ export default function App() {
     setIsBannerResigning(true);
     setBannerResignError('');
 
-    const isWhite = currentUser.uid === resumableMatch.fromUid;
+    const isWhite =
+      resumableMatch.game === 'connect4'
+        ? currentUser.uid === resumableMatch.toUid
+        : currentUser.uid === resumableMatch.fromUid;
     const winnerColor = isWhite ? 'black' : 'white';
 
     try {
@@ -996,6 +1017,12 @@ export default function App() {
   // Rematch / Next duel
   const handleRematch = () => {
     if (completedMatchRecord) {
+      if (completedMatchRecord.stake === 0) {
+        const gameType = completedMatchRecord.gameType;
+        setCompletedMatchRecord(null);
+        handleStartTraining(gameType);
+        return;
+      }
       const opp = opponents.find((o) => o.name === completedMatchRecord.opponentName) || opponents[0];
       setCompletedMatchRecord(null);
       if (opp) {
@@ -1174,16 +1201,29 @@ export default function App() {
       {/* Main View Router */}
       <main className="flex-1 w-full max-w-md mx-auto">
         {activeOnlineChessInvite ? (
-          <OnlineChessGame
-            invite={activeOnlineChessInvite}
-            currentUserId={currentUser.uid}
-            currentUserPseudo={userProfile.username || 'Joueur'}
-            onQuitToLobby={() => {
-              setActiveOnlineChessInvite(null);
-              setOutgoingInvite(null);
-              setCurrentTab('lobby');
-            }}
-          />
+          activeOnlineChessInvite.game === 'connect4' ? (
+            <OnlineConnect4Game
+              invite={activeOnlineChessInvite}
+              currentUserId={currentUser.uid}
+              currentUserPseudo={userProfile.username || 'Joueur'}
+              onQuitToLobby={() => {
+                setActiveOnlineChessInvite(null);
+                setOutgoingInvite(null);
+                setCurrentTab('lobby');
+              }}
+            />
+          ) : (
+            <OnlineChessGame
+              invite={activeOnlineChessInvite}
+              currentUserId={currentUser.uid}
+              currentUserPseudo={userProfile.username || 'Joueur'}
+              onQuitToLobby={() => {
+                setActiveOnlineChessInvite(null);
+                setOutgoingInvite(null);
+                setCurrentTab('lobby');
+              }}
+            />
+          )
         ) : activeGame ? (
           activeGame.gameType === 'chess' ? (
             <ChessGame
@@ -1191,8 +1231,17 @@ export default function App() {
               stake={activeGame.stake}
               onFinishGame={handleFinishGame}
               onQuit={() => {
-                if (confirm('Voulez-vous abandonner la partie ? Votre mise sera perdue.')) {
+                if (confirm('Voulez-vous abandonner la partie ?')) {
                   handleFinishGame('defeat', 'Abandon', 'Match concédé par le joueur.');
+                }
+              }}
+            />
+          ) : activeGame.gameType === 'connect4' ? (
+            <Connect4Game
+              onFinishGame={handleFinishGame}
+              onQuit={() => {
+                if (confirm('Voulez-vous abandonner cet entraînement ?')) {
+                  handleFinishGame('defeat', 'Abandon', "Entraînement abandonné par le joueur.");
                 }
               }}
             />
@@ -1202,7 +1251,7 @@ export default function App() {
               stake={activeGame.stake}
               onFinishGame={handleFinishGame}
               onQuit={() => {
-                if (confirm('Voulez-vous quitter le duel ? Votre mise sera perdue.')) {
+                if (confirm('Voulez-vous quitter le duel ?')) {
                   handleFinishGame('defeat', 'Abandon', 'Duel abandonné en cours de chrono.');
                 }
               }}

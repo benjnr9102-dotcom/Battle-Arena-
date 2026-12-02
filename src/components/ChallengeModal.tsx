@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Swords, Zap, AlertTriangle, ShieldCheck, Loader2 } from 'lucide-react';
+import { X, Swords, Zap, AlertTriangle, ShieldCheck, Loader2, LayoutGrid } from 'lucide-react';
 import { Opponent, GameType } from '../types';
 
 interface ChallengeModalProps {
@@ -150,6 +150,25 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
               <div>
                 <div className="text-xs font-bold font-display">TAP RACE</div>
                 <div className="text-[10px] text-slate-400">15 secondes</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setSelectedGame('connect4')}
+              className={`col-span-2 flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
+                selectedGame === 'connect4'
+                  ? 'bg-emerald-950/60 border-emerald-400 text-white shadow-[0_0_12px_rgba(16,185,129,0.2)]'
+                  : 'bg-[#131b2e]/60 border-slate-700/60 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <div className={`p-1.5 rounded-lg ${selectedGame === 'connect4' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'}`}>
+                <LayoutGrid className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-bold font-display">PUISSANCE 4</div>
+                <div className="text-[10px] text-slate-400">Grille 7×6 · Aligner 4 pions</div>
               </div>
             </button>
           </div>

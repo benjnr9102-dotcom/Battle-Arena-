@@ -7,6 +7,7 @@ import {
   XCircle,
   Clock,
   AlertCircle,
+  LayoutGrid,
 } from 'lucide-react';
 import { ChallengeInvite } from '../types';
 
@@ -31,7 +32,12 @@ export const OutgoingInviteModal: React.FC<OutgoingInviteModalProps> = ({
 }) => {
   if (!invite) return null;
 
-  const gameLabel = invite.game === 'chess' ? 'Échecs' : 'Tap Race';
+  const gameLabel =
+    invite.game === 'chess'
+      ? 'Échecs'
+      : invite.game === 'connect4'
+      ? 'Puissance 4'
+      : 'Tap Race';
   const isPending = invite.status === 'pending';
   const isAccepted = invite.status === 'accepted';
   const isDeclined = invite.status === 'declined';
@@ -46,6 +52,8 @@ export const OutgoingInviteModal: React.FC<OutgoingInviteModalProps> = ({
             <div className="w-14 h-14 rounded-2xl bg-cyan-950/80 border border-cyan-500/40 flex items-center justify-center relative">
               {invite.game === 'chess' ? (
                 <Swords className="w-7 h-7 text-cyan-400 animate-pulse" />
+              ) : invite.game === 'connect4' ? (
+                <LayoutGrid className="w-7 h-7 text-emerald-400 animate-pulse" />
               ) : (
                 <Zap className="w-7 h-7 text-amber-400 animate-pulse" />
               )}
@@ -138,7 +146,7 @@ export const OutgoingInviteModal: React.FC<OutgoingInviteModalProps> = ({
             onClick={onClose}
             className="w-full py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-white shadow-lg shadow-emerald-500/25 transition"
           >
-            {invite.game === 'chess' ? 'Lancer la partie' : 'OK'}
+            {invite.game === 'chess' || invite.game === 'connect4' ? 'Lancer la partie' : 'OK'}
           </button>
         ) : isPending ? (
           <button

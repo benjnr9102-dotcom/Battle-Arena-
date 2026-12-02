@@ -7,10 +7,11 @@ interface HistoryViewProps {
 }
 
 export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
-  const [filter, setFilter] = useState<'all' | 'chess' | 'taprace'>('all');
+  const [filter, setFilter] = useState<'all' | 'chess' | 'connect4' | 'taprace'>('all');
 
   const filteredHistory = matchHistory.filter((m) => {
     if (filter === 'chess') return m.gameType === 'chess';
+    if (filter === 'connect4') return m.gameType === 'connect4';
     if (filter === 'taprace') return m.gameType === 'taprace';
     return true;
   });
@@ -78,6 +79,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
           Échecs
         </button>
         <button
+          onClick={() => setFilter('connect4')}
+          className={`flex-1 py-1.5 rounded-lg font-medium transition ${
+            filter === 'connect4'
+              ? 'bg-cyan-500 text-black font-bold shadow-sm'
+              : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          Puissance 4
+        </button>
+        <button
           onClick={() => setFilter('taprace')}
           className={`flex-1 py-1.5 rounded-lg font-medium transition ${
             filter === 'taprace'
@@ -103,7 +114,12 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
             const isVictory = match.result === 'victory';
             const isDefeat = match.result === 'defeat';
             const isDraw = match.result === 'draw';
-            const isChess = match.gameType === 'chess';
+            const gameLabel =
+              match.gameType === 'chess'
+                ? 'Échecs'
+                : match.gameType === 'connect4'
+                ? 'Puissance 4'
+                : 'Tap Race';
             const formattedDate = new Date(match.date).toLocaleDateString('fr-FR', {
               day: 'numeric',
               month: 'short',
@@ -123,7 +139,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
                     <span className="text-[11px]">{formattedDate}</span>
                     <span>·</span>
                     <span className="font-display font-semibold text-cyan-300 uppercase">
-                      {match.stake === 0 ? (isChess ? 'Échecs (Entraînement)' : 'Tap Race (Entraînement)') : (isChess ? 'Échecs' : 'Tap Race')}
+                      {match.stake === 0 ? `${gameLabel} (Entraînement)` : gameLabel}
                     </span>
                   </div>
 

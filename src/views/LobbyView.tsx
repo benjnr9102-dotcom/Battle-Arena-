@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { db } from '../firebase';
-import { Search, Swords, Zap, Users, Loader2, Award, AlertCircle } from 'lucide-react';
+import { Search, Swords, Zap, Users, Loader2, Award, AlertCircle, LayoutGrid } from 'lucide-react';
 import { Opponent, GameType, FirestoreUser } from '../types';
 import { ResumableMatchBanner } from '../components/ResumableMatchBanner';
 
@@ -236,7 +236,7 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   </div>
                 </div>
 
-                {/* Dual Challenge Buttons: Échecs vs Tap Race */}
+                {/* Challenge Buttons: Échecs, Puissance 4, Tap Race */}
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
                   <button
                     type="button"
@@ -263,6 +263,23 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   >
                     <Zap className="w-3.5 h-3.5 text-white" />
                     <span>Défier Tap Race</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={hasPendingInvite}
+                    onClick={() => {
+                      if (hasActiveChessMatch) {
+                        setChessBlockedNotice("Termine ta partie en cours avant d'en lancer une autre.");
+                        return;
+                      }
+                      setChessBlockedNotice('');
+                      onOpenChallenge(opp, 'connect4');
+                    }}
+                    className="col-span-2 py-2 px-3 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-md shadow-emerald-900/30 flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5 text-white" />
+                    <span>Défier Puissance 4</span>
                   </button>
                 </div>
               </div>

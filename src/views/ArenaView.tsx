@@ -1,5 +1,5 @@
 import React from 'react';
-import { Swords, Zap, Users, Shield, ArrowRight, Flame, Award, UserCheck } from 'lucide-react';
+import { Swords, Zap, Users, Shield, ArrowRight, Flame, Award, UserCheck, LayoutGrid } from 'lucide-react';
 import { Opponent, GameType, UserProfile } from '../types';
 import { ResumableMatchBanner } from '../components/ResumableMatchBanner';
 
@@ -97,7 +97,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
             <Flame className="w-4 h-4 text-cyan-400" />
             Disciplines de combat
           </h3>
-          <span className="text-[11px] text-slate-400">2 jeux officiels</span>
+          <span className="text-[11px] text-slate-400">3 jeux officiels</span>
         </div>
 
         <div className="space-y-3">
@@ -182,6 +182,50 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
               <button
                 onClick={onGoToLobby}
                 className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-amber-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"
+              >
+                <span>Défier un joueur</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* GAME 3: PUISSANCE 4 */}
+          <div className="rounded-2xl bg-gradient-to-br from-[#121b30] to-[#0c1424] border border-slate-700/80 hover:border-cyan-500/50 transition-all p-4 shadow-lg group">
+            <div className="flex items-start justify-between gap-3 mb-2.5">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 ring-1 ring-emerald-300/30">
+                  <LayoutGrid className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-display font-bold text-lg text-white">
+                      PUISSANCE 4
+                    </h4>
+                    <span className="text-[10px] font-semibold text-emerald-300 px-1.5 py-0.2 bg-emerald-950/70 border border-emerald-800 rounded">
+                      GRILLE 7×6
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Alignement de 4 pions · Tactique · Temps réel
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-300 mb-3 leading-relaxed">
+              Affronte l'ordinateur ou défie un joueur pour aligner 4 pions avant ton adversaire.
+            </p>
+
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
+              <button
+                onClick={() => onStartTraining('connect4')}
+                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 shadow-md shadow-emerald-500/20 transition active:scale-95"
+              >
+                <span>S'entraîner</span>
+              </button>
+              <button
+                onClick={onGoToLobby}
+                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-emerald-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"
               >
                 <span>Défier un joueur</span>
                 <ArrowRight className="w-3.5 h-3.5" />

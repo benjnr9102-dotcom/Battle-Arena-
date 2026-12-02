@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Loader2,
   Info,
+  LayoutGrid,
 } from 'lucide-react';
 import { ChallengeInvite } from '../types';
 
@@ -81,7 +82,12 @@ export const IncomingInviteModal: React.FC<IncomingInviteModalProps> = ({
 
   if (!invite) return null;
 
-  const gamePhrase = invite.game === 'chess' ? 'aux Échecs' : 'à Tap Race';
+  const gamePhrase =
+    invite.game === 'chess'
+      ? 'aux Échecs'
+      : invite.game === 'connect4'
+      ? 'à Puissance 4'
+      : 'à Tap Race';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 animate-in fade-in duration-150">
@@ -93,6 +99,8 @@ export const IncomingInviteModal: React.FC<IncomingInviteModalProps> = ({
         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-400/40 flex items-center justify-center mx-auto mb-3">
           {invite.game === 'chess' ? (
             <Swords className="w-7 h-7 text-cyan-400" />
+          ) : invite.game === 'connect4' ? (
+            <LayoutGrid className="w-7 h-7 text-emerald-400" />
           ) : (
             <Zap className="w-7 h-7 text-amber-400" />
           )}

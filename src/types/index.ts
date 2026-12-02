@@ -1,4 +1,4 @@
-export type GameType = 'chess' | 'taprace';
+export type GameType = 'chess' | 'taprace' | 'connect4';
 
 export type MatchStatus = 'victory' | 'defeat' | 'draw' | 'cancelled';
 
