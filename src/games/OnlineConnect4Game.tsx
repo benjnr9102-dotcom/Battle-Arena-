@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
 import { ChallengeInvite } from '../types';
-import { AlertOctagon, LogOut, Loader2, Check, Flag } from 'lucide-react';
+import { AlertOctagon, LogOut, Loader2, Check, Flag, Clock } from 'lucide-react';
 import { ResignConfirmModal } from '../components/ResignConfirmModal';
 import {
   CONNECT4_EMPTY_BOARD,
@@ -17,6 +17,14 @@ interface OnlineConnect4GameProps {
   currentUserId: string;
   currentUserPseudo: string;
   onQuitToLobby: () => void;
+}
+
+function getTimestampMs(ts: any): number | null {
+  if (!ts) return null;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+  if (ts instanceof Date) return ts.getTime();
+  return null;
 }
 
 export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
@@ -40,6 +48,10 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
   const [endReason, setEndReason] = useState<string | null>(null);
   const [turn, setTurn] = useState<'w' | 'b'>('w');
   const [moveCount, setMoveCount] = useState<number>(0);
+
+  const [lastMoveAtMs, setLastMoveAtMs] = useState<number | null>(null);
+  const [remainingSec, setRemainingSec] = useState<number>(120);
+  const [isClaimingTimeout, setIsClaimingTimeout] = useState<boolean>(false);
 
   const [showResignConfirm, setShowResignConfirm] = useState<boolean>(false);
   const [isResigning, setIsResigning] = useState<boolean>(false);
@@ -151,6 +163,9 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
 
       setEndReason(data.endReason || null);
 
+      const lmMs = getTimestampMs(data.lastMoveAt);
+      setLastMoveAtMs(lmMs);
+
       if (data.status === 'finished') {
         const win1 = findWinningCells(nextBoard, '1');
         const win2 = findWinningCells(nextBoard, '2');
@@ -183,6 +198,7 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
       turn: 'w',
       moveCount: 0,
       status: 'active',
+      lastMoveAt: serverTimestamp(),
       createdAt: serverTimestamp(),
     });
 
@@ -264,6 +280,48 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
     markActiveMatch,
   ]);
 
+  // Countdown timer effect
+  useEffect(() => {
+    if (gameStatus !== 'active' || !lastMoveAtMs) return;
+
+    const updateRemaining = () => {
+      const elapsedMs = Date.now() - lastMoveAtMs;
+      const leftSec = Math.max(0, 120 - Math.floor(elapsedMs / 1000));
+      setRemainingSec(leftSec);
+    };
+
+    updateRemaining();
+    const interval = setInterval(updateRemaining, 1000);
+    return () => clearInterval(interval);
+  }, [gameStatus, lastMoveAtMs]);
+
+  // Claim victory on timeout
+  const handleClaimTimeout = async () => {
+    if (gameStatus === 'finished' || isClaimingTimeout) return;
+    setIsClaimingTimeout(true);
+    setErrorMessage('');
+
+    try {
+      await updateDoc(doc(db, 'matches', invite.id), {
+        status: 'finished',
+        endReason: 'timeout',
+        result: playerColor === 'w' ? 'white' : 'black',
+      });
+      clearActiveMatch();
+    } catch (err) {
+      console.error('Erreur réclamation temps:', err);
+      try {
+        const snap = await getDoc(doc(db, 'matches', invite.id));
+        if (snap.exists()) {
+          applyMatchData(snap.data());
+        }
+      } catch (e) {}
+      setErrorMessage('La partie continue');
+    } finally {
+      setIsClaimingTimeout(false);
+    }
+  };
+
   // 2. Abandon (écrit UNIQUEMENT status, endReason, result)
   const handleConfirmResign = async () => {
     if (isResigning || gameStatus === 'finished') return;
@@ -334,6 +392,7 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
         moveCount: nextMoveCount,
         lastMove: lastMoveStr,
         status: nextStatus,
+        lastMoveAt: serverTimestamp(),
       };
       if (nextResult !== null) {
         updatePayload.result = nextResult;
@@ -543,6 +602,32 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
         </div>
       </div>
 
+      {/* Countdown timer & Claim timeout button */}
+      {lastMoveAtMs && gameStatus === 'active' && (
+        <div className="mb-3 px-1">
+          <div className="bg-[#131b2e] border border-slate-700/80 rounded-xl p-2.5 flex items-center justify-between text-xs">
+            <span className="text-slate-400 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Temps restant :</span>
+            </span>
+            <span className="font-mono font-bold text-cyan-300 text-sm">
+              {Math.floor(remainingSec / 60)}:{String(remainingSec % 60).padStart(2, '0')}
+            </span>
+          </div>
+
+          {turn !== playerColor && remainingSec === 0 && (
+            <button
+              type="button"
+              disabled={isClaimingTimeout}
+              onClick={handleClaimTimeout}
+              className="mt-2 w-full py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-500/20 transition disabled:opacity-50"
+            >
+              {isClaimingTimeout ? 'Réclamation...' : 'Réclamer la victoire'}
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Bottom Banner: Player Bar */}
       <div className="bg-[#131b2e] border border-slate-700/80 rounded-xl p-3 flex items-center justify-between shadow-md">
         <div className="flex items-center gap-3 min-w-0">
@@ -595,7 +680,11 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
             </h3>
 
             <p className="text-sm text-slate-200 mb-5 leading-relaxed">
-              {endReason === 'resign'
+              {endReason === 'timeout'
+                ? gameResult === (isWhite ? 'white' : 'black')
+                  ? `${opponentPseudo} n'a pas joué à temps. Tu gagnes !`
+                  : `Tu n'as pas joué à temps. ${opponentPseudo} gagne.`
+                : endReason === 'resign'
                 ? gameResult === (isWhite ? 'white' : 'black')
                   ? `${opponentPseudo} a abandonné, ${currentUserPseudo} gagne !`
                   : `Tu as abandonné, ${opponentPseudo} gagne !`

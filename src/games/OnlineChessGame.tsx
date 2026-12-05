@@ -3,7 +3,7 @@ import { Chess, Square, Color } from 'chess.js';
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
 import { ChallengeInvite } from '../types';
-import { AlertOctagon, LogOut, Loader2, Check, Flag } from 'lucide-react';
+import { AlertOctagon, LogOut, Loader2, Check, Flag, Clock } from 'lucide-react';
 import { ResignConfirmModal } from '../components/ResignConfirmModal';
 
 interface OnlineChessGameProps {
@@ -11,6 +11,14 @@ interface OnlineChessGameProps {
   currentUserId: string;
   currentUserPseudo: string;
   onQuitToLobby: () => void;
+}
+
+function getTimestampMs(ts: any): number | null {
+  if (!ts) return null;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+  if (ts instanceof Date) return ts.getTime();
+  return null;
 }
 
 // Crisp Vector Chess Pieces (same as local chess)
@@ -135,6 +143,10 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
   const [turn, setTurn] = useState<Color>('w');
   const [moveCount, setMoveCount] = useState<number>(0);
 
+  const [lastMoveAtMs, setLastMoveAtMs] = useState<number | null>(null);
+  const [remainingSec, setRemainingSec] = useState<number>(120);
+  const [isClaimingTimeout, setIsClaimingTimeout] = useState<boolean>(false);
+
   const [showResignConfirm, setShowResignConfirm] = useState<boolean>(false);
   const [isResigning, setIsResigning] = useState<boolean>(false);
 
@@ -215,50 +227,56 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
     } catch (e) {}
   }, [soundEnabled]);
 
+  const applyMatchSnapshotData = useCallback((data: any) => {
+    if (data.whitePseudo) setWhitePseudo(data.whitePseudo);
+    if (data.blackPseudo) setBlackPseudo(data.blackPseudo);
+
+    const remoteFen = data.fen;
+    if (remoteFen && remoteFen !== chess.fen()) {
+      try {
+        chess.load(remoteFen);
+      } catch (e) {
+        console.error('Erreur chargement position:', e);
+      }
+    }
+
+    if (data.turn) setTurn(data.turn as Color);
+    if (typeof data.moveCount === 'number') setMoveCount(data.moveCount);
+    if (data.status) {
+      if (data.status === 'finished' && prevStatusRef.current !== 'finished') {
+        playSound('gameover');
+      }
+      setGameStatus(data.status);
+      prevStatusRef.current = data.status;
+    }
+    if (data.result !== undefined) setGameResult(data.result);
+    setEndReason(data.endReason || null);
+
+    const lmMs = getTimestampMs(data.lastMoveAt);
+    setLastMoveAtMs(lmMs);
+
+    if (data.lastMove) {
+      const m = data.lastMove;
+      if (typeof m === 'string' && m.length >= 4) {
+        setLastMove({
+          from: m.substring(0, 2) as Square,
+          to: m.substring(2, 4) as Square,
+        });
+      }
+    }
+
+    if (data.status === 'active') {
+      markActiveMatch();
+    } else if (data.status === 'finished') {
+      clearActiveMatch();
+    }
+  }, [chess, clearActiveMatch, markActiveMatch, playSound]);
+
   // 1. Creation / Initialization of matches/{id} document
   useEffect(() => {
     let isMounted = true;
     let blackFallbackTimer: ReturnType<typeof setTimeout> | null = null;
     const matchRef = doc(db, 'matches', invite.id);
-
-    const applyMatchSnapshotData = (data: any) => {
-      if (data.whitePseudo) setWhitePseudo(data.whitePseudo);
-      if (data.blackPseudo) setBlackPseudo(data.blackPseudo);
-
-      const remoteFen = data.fen;
-      if (remoteFen && remoteFen !== chess.fen()) {
-        try {
-          chess.load(remoteFen);
-        } catch (e) {
-          console.error('Erreur chargement position:', e);
-        }
-      }
-
-      if (data.turn) setTurn(data.turn as Color);
-      if (typeof data.moveCount === 'number') setMoveCount(data.moveCount);
-      if (data.status) {
-        setGameStatus(data.status);
-        prevStatusRef.current = data.status;
-      }
-      if (data.result !== undefined) setGameResult(data.result);
-      setEndReason(data.endReason || null);
-
-      if (data.lastMove) {
-        const m = data.lastMove;
-        if (typeof m === 'string' && m.length >= 4) {
-          setLastMove({
-            from: m.substring(0, 2) as Square,
-            to: m.substring(2, 4) as Square,
-          });
-        }
-      }
-
-      if (data.status === 'active') {
-        markActiveMatch();
-      } else if (data.status === 'finished') {
-        clearActiveMatch();
-      }
-    };
 
     async function initMatch() {
       try {
@@ -283,6 +301,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
             turn: 'w',
             moveCount: 0,
             status: 'active',
+            lastMoveAt: serverTimestamp(),
             createdAt: serverTimestamp(),
           };
           await setDoc(matchRef, initialData);
@@ -308,6 +327,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
                   turn: 'w',
                   moveCount: 0,
                   status: 'active',
+                  lastMoveAt: serverTimestamp(),
                   createdAt: serverTimestamp(),
                 };
                 await setDoc(matchRef, initialData);
@@ -317,7 +337,6 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
               }
               if (isMounted) setIsReady(true);
             } catch (err) {
-              // If created by white in the meantime, ignore and let snapshot pick it up
               if (isMounted) setIsReady(true);
             }
           }, 5000);
@@ -342,9 +361,8 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
     invite.fromPseudo,
     invite.toPseudo,
     invite.stake,
-    chess,
+    applyMatchSnapshotData,
     markActiveMatch,
-    clearActiveMatch,
   ]);
 
   // 2. Real-time onSnapshot listener on matches/{id}
@@ -356,48 +374,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
       matchRef,
       (docSnap) => {
         if (!docSnap.exists()) return;
-        const data = docSnap.data();
-
-        if (data.whitePseudo) setWhitePseudo(data.whitePseudo);
-        if (data.blackPseudo) setBlackPseudo(data.blackPseudo);
-
-        const remoteFen = data.fen;
-        if (remoteFen && remoteFen !== chess.fen()) {
-          try {
-            chess.load(remoteFen);
-          } catch (e) {
-            console.error('Erreur chargement position:', e);
-          }
-        }
-
-        if (data.turn) setTurn(data.turn as Color);
-        if (typeof data.moveCount === 'number') setMoveCount(data.moveCount);
-        if (data.status) {
-          if (data.status === 'finished' && prevStatusRef.current !== 'finished') {
-            playSound('gameover');
-          }
-          prevStatusRef.current = data.status;
-          setGameStatus(data.status);
-        }
-        if (data.result !== undefined) setGameResult(data.result);
-        setEndReason(data.endReason || null);
-
-        if (data.lastMove) {
-          const m = data.lastMove;
-          if (typeof m === 'string' && m.length >= 4) {
-            setLastMove({
-              from: m.substring(0, 2) as Square,
-              to: m.substring(2, 4) as Square,
-            });
-          }
-        }
-
-        if (data.status === 'active') {
-          markActiveMatch();
-        } else if (data.status === 'finished') {
-          setShowResignConfirm(false);
-          clearActiveMatch();
-        }
+        applyMatchSnapshotData(docSnap.data());
       },
       (error) => {
         console.error('Erreur écoute partie en ligne:', error);
@@ -405,9 +382,51 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
     );
 
     return () => unsubscribe();
-  }, [isReady, invite.id, chess, markActiveMatch, clearActiveMatch, playSound]);
+  }, [isReady, invite.id, applyMatchSnapshotData]);
 
-  // 2b. Confirm Resignation handler (writes ONLY status, endReason, result)
+  // 2b. Countdown timer effect
+  useEffect(() => {
+    if (gameStatus !== 'active' || !lastMoveAtMs) return;
+
+    const updateRemaining = () => {
+      const elapsedMs = Date.now() - lastMoveAtMs;
+      const leftSec = Math.max(0, 120 - Math.floor(elapsedMs / 1000));
+      setRemainingSec(leftSec);
+    };
+
+    updateRemaining();
+    const interval = setInterval(updateRemaining, 1000);
+    return () => clearInterval(interval);
+  }, [gameStatus, lastMoveAtMs]);
+
+  // Claim victory on timeout
+  const handleClaimTimeout = async () => {
+    if (gameStatus === 'finished' || isClaimingTimeout) return;
+    setIsClaimingTimeout(true);
+    setErrorMessage('');
+
+    try {
+      await updateDoc(doc(db, 'matches', invite.id), {
+        status: 'finished',
+        endReason: 'timeout',
+        result: playerColor === 'w' ? 'white' : 'black',
+      });
+      clearActiveMatch();
+    } catch (err) {
+      console.error('Erreur réclamation temps:', err);
+      try {
+        const snap = await getDoc(doc(db, 'matches', invite.id));
+        if (snap.exists()) {
+          applyMatchSnapshotData(snap.data());
+        }
+      } catch (e) {}
+      setErrorMessage('La partie continue');
+    } finally {
+      setIsClaimingTimeout(false);
+    }
+  };
+
+  // 2c. Confirm Resignation handler (writes ONLY status, endReason, result)
   const handleConfirmResign = async () => {
     if (isResigning || gameStatus === 'finished') return;
 
@@ -430,29 +449,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
       try {
         const snap = await getDoc(doc(db, 'matches', invite.id));
         if (snap.exists()) {
-          const d = snap.data();
-          if (d.fen) {
-            try {
-              chess.load(d.fen);
-            } catch (e) {}
-          }
-          if (d.turn) setTurn(d.turn as Color);
-          if (typeof d.moveCount === 'number') setMoveCount(d.moveCount);
-          if (d.status) {
-            prevStatusRef.current = d.status;
-            setGameStatus(d.status);
-          }
-          if (d.result !== undefined) setGameResult(d.result);
-          setEndReason(d.endReason || null);
-          if (d.lastMove && typeof d.lastMove === 'string' && d.lastMove.length >= 4) {
-            setLastMove({
-              from: d.lastMove.substring(0, 2) as Square,
-              to: d.lastMove.substring(2, 4) as Square,
-            });
-          }
-          if (d.status === 'finished') {
-            clearActiveMatch();
-          }
+          applyMatchSnapshotData(snap.data());
         }
       } catch (e) {}
       setErrorMessage("Impossible d'abandonner : la partie est déjà terminée.");
@@ -509,6 +506,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
               moveCount: newMoveCount,
               lastMove: lastMoveStr,
               status: nextStatus,
+              lastMoveAt: serverTimestamp(),
             };
             if (nextResult !== null) {
               updatePayload.result = nextResult;
@@ -526,14 +524,10 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
             setLegalMoves([]);
           } catch (writeErr) {
             console.error('Erreur écriture coup Firestore:', writeErr);
-            // Re-read document to sync state and show friendly error
             try {
               const snap = await getDoc(doc(db, 'matches', invite.id));
               if (snap.exists()) {
-                const d = snap.data();
-                chess.load(d.fen);
-                setTurn(d.turn);
-                setMoveCount(d.moveCount);
+                applyMatchSnapshotData(snap.data());
               }
             } catch (e) {}
             setErrorMessage('Coup non enregistré, réessaie');
@@ -542,9 +536,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
           }
           return;
         }
-      } catch (e) {
-        // Not a legal move, check if selecting own piece
-      }
+      } catch (e) {}
     }
 
     const piece = chess.get(square);
@@ -646,7 +638,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
       </div>
 
       {/* The 8x8 Chessboard */}
-      <div className="aspect-square w-full bg-[#0a0f1d] border-2 border-slate-700/80 rounded-2xl overflow-hidden shadow-2xl p-1.5 mb-3 relative">
+      <div className="aspect-square w-full bg-[#0a0f1d] border-2 border-slate-700/80 rounded-2xl overflow-hidden shadow-2xl p-1.5 mb-2 relative">
         <div className="grid grid-cols-8 grid-rows-8 w-full h-full rounded-xl overflow-hidden border border-slate-800">
           {ranks.map((rank, rIdx) =>
             files.map((file, fIdx) => {
@@ -689,6 +681,32 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
           )}
         </div>
       </div>
+
+      {/* Countdown timer & Claim timeout button */}
+      {lastMoveAtMs && gameStatus === 'active' && (
+        <div className="mb-3 px-1">
+          <div className="bg-[#131b2e] border border-slate-700/80 rounded-xl p-2.5 flex items-center justify-between text-xs">
+            <span className="text-slate-400 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Temps restant :</span>
+            </span>
+            <span className="font-mono font-bold text-cyan-300 text-sm">
+              {Math.floor(remainingSec / 60)}:{String(remainingSec % 60).padStart(2, '0')}
+            </span>
+          </div>
+
+          {turn !== playerColor && remainingSec === 0 && (
+            <button
+              type="button"
+              disabled={isClaimingTimeout}
+              onClick={handleClaimTimeout}
+              className="mt-2 w-full py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-500/20 transition disabled:opacity-50"
+            >
+              {isClaimingTimeout ? 'Réclamation...' : 'Réclamer la victoire'}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Bottom Banner: Player Bar */}
       <div className="bg-[#131b2e] border border-slate-700/80 rounded-xl p-3 flex items-center justify-between shadow-md">
@@ -740,7 +758,11 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
             </h3>
 
             <p className="text-sm text-slate-200 mb-5 leading-relaxed">
-              {endReason === 'resign'
+              {endReason === 'timeout'
+                ? gameResult === (isWhite ? 'white' : 'black')
+                  ? `${opponentPseudo} n'a pas joué à temps. Tu gagnes !`
+                  : `Tu n'as pas joué à temps. ${opponentPseudo} gagne.`
+                : endReason === 'resign'
                 ? gameResult === (isWhite ? 'white' : 'black')
                   ? `${opponentPseudo} a abandonné, tu gagnes !`
                   : `Tu as abandonné, ${opponentPseudo} gagne`
