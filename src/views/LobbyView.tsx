@@ -10,8 +10,11 @@ interface LobbyViewProps {
   hasPendingInvite?: boolean;
   hasActiveChessMatch?: boolean;
   resumableOpponentPseudo?: string | null;
+  resumableLeftAtMs?: number | null;
+  resumableLeftBy?: string | null;
   onResumeMatch?: () => void;
   onResignActiveMatch?: () => void;
+  onClaimVictory?: () => void;
   onOpenChallenge: (opponent: Opponent, gameType: GameType) => void;
 }
 
@@ -20,8 +23,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
   hasPendingInvite = false,
   hasActiveChessMatch = false,
   resumableOpponentPseudo,
+  resumableLeftAtMs,
+  resumableLeftBy,
   onResumeMatch,
   onResignActiveMatch,
+  onClaimVictory,
   onOpenChallenge,
 }) => {
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -102,8 +108,12 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       {resumableOpponentPseudo && onResumeMatch && onResignActiveMatch && (
         <ResumableMatchBanner
           opponentPseudo={resumableOpponentPseudo}
+          leftAtMs={resumableLeftAtMs || null}
+          leftBy={resumableLeftBy || null}
+          currentUserId={currentUserId}
           onResume={onResumeMatch}
           onResign={onResignActiveMatch}
+          onClaimVictory={onClaimVictory || (() => {})}
         />
       )}
 

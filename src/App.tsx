@@ -27,6 +27,14 @@ import {
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 
+function getTimestampMs(ts: any): number | null {
+  if (!ts) return null;
+  if (typeof ts.toMillis === 'function') return ts.toMillis();
+  if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+  if (ts instanceof Date) return ts.getTime();
+  return null;
+}
+
 import { Header } from './components/Header';
 import { BottomNav, NavTab } from './components/BottomNav';
 import { PWAInstallModal } from './components/PWAInstallModal';
@@ -165,11 +173,15 @@ export default function App() {
   const [activeOnlineChessInvite, setActiveOnlineChessInvite] = useState<ChallengeInvite | null>(null);
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
   const [resumableMatch, setResumableMatch] = useState<ChallengeInvite | null>(null);
+  const [resumableMatchData, setResumableMatchData] = useState<any>(null);
   const [showBannerResignConfirm, setShowBannerResignConfirm] = useState<boolean>(false);
   const [isBannerResigning, setIsBannerResigning] = useState<boolean>(false);
   const [bannerResignError, setBannerResignError] = useState<string>('');
 
   const hasActiveChessMatch = Boolean(activeOnlineChessInvite || resumableMatch || activeMatchId);
+
+  const resumableLeftAtMs = resumableMatchData ? getTimestampMs(resumableMatchData.leftAt) : null;
+  const resumableLeftBy = resumableMatchData ? resumableMatchData.leftBy : null;
 
   useEffect(() => {
     activeIncomingInviteRef.current = activeIncomingInvite;
@@ -318,6 +330,7 @@ export default function App() {
               return;
             }
             const liveData = liveSnap.data();
+            setResumableMatchData(liveData);
             if (liveData.status !== 'active') {
               clearInvalidActiveMatch();
             }
@@ -900,6 +913,40 @@ export default function App() {
     }
   };
 
+  const handleClaimVictoryFromBanner = async () => {
+    if (!currentUser || !resumableMatch) return;
+    const matchRef = doc(db, 'matches', resumableMatch.id);
+    const isWhite = resumableMatch.game === 'connect4' ? currentUser.uid === resumableMatch.toUid : currentUser.uid === resumableMatch.fromUid;
+    const claimingColor = isWhite ? 'white' : 'black';
+
+    try {
+      await updateDoc(matchRef, {
+        status: 'finished',
+        endReason: 'left',
+        result: claimingColor,
+      });
+      await updateDoc(doc(db, 'users', currentUser.uid), {
+        activeMatchId: deleteField(),
+      }).catch(() => {});
+      setResumableMatch(null);
+      setActiveMatchId(null);
+      setResumableMatchData(null);
+    } catch (err) {
+      console.error('Erreur réclamation départ:', err);
+      try {
+        const snap = await getDoc(matchRef);
+        if (snap.exists() && snap.data().status === 'finished') {
+          await updateDoc(doc(db, 'users', currentUser.uid), {
+            activeMatchId: deleteField(),
+          }).catch(() => {});
+          setResumableMatch(null);
+          setActiveMatchId(null);
+          setResumableMatchData(null);
+        }
+      } catch (e) {}
+    }
+  };
+
   // Receiver declines incoming invitation
   const handleDeclineIncomingInvite = async (invite: ChallengeInvite) => {
     if (isRespondingInvite) return;
@@ -1270,6 +1317,9 @@ export default function App() {
                       : resumableMatch.fromPseudo
                     : null
                 }
+                resumableLeftAtMs={resumableLeftAtMs}
+                resumableLeftBy={resumableLeftBy}
+                currentUserId={currentUser.uid}
                 onResumeMatch={() => {
                   if (resumableMatch) {
                     setActiveOnlineChessInvite(resumableMatch);
@@ -1279,6 +1329,7 @@ export default function App() {
                   setBannerResignError('');
                   setShowBannerResignConfirm(true);
                 }}
+                onClaimVictory={handleClaimVictoryFromBanner}
                 onOpenChallenge={(opp, gameType) => handleOpenChallenge(opp, gameType, 'local')}
                 onStartTraining={handleStartTraining}
                 onGoToLobby={() => setCurrentTab('lobby')}
@@ -1297,6 +1348,8 @@ export default function App() {
                       : resumableMatch.fromPseudo
                     : null
                 }
+                resumableLeftAtMs={resumableLeftAtMs}
+                resumableLeftBy={resumableLeftBy}
                 onResumeMatch={() => {
                   if (resumableMatch) {
                     setActiveOnlineChessInvite(resumableMatch);
@@ -1306,6 +1359,7 @@ export default function App() {
                   setBannerResignError('');
                   setShowBannerResignConfirm(true);
                 }}
+                onClaimVictory={handleClaimVictoryFromBanner}
                 onOpenChallenge={(opp, gameType) => handleOpenChallenge(opp, gameType, 'invite')}
               />
             )}

@@ -222,6 +222,11 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
 
     async function initMatch() {
       try {
+        await updateDoc(matchRef, {
+          leftAt: deleteField(),
+          leftBy: deleteField(),
+        }).catch(() => {});
+
         const docSnap = await getDoc(matchRef);
         if (!isMounted) return;
 
@@ -354,6 +359,18 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
     }
   };
 
+  const handleQuitGame = async () => {
+    try {
+      await updateDoc(doc(db, 'matches', invite.id), {
+        leftAt: serverTimestamp(),
+        leftBy: currentUserId,
+      });
+    } catch (err) {
+      console.error('Erreur écriture départ:', err);
+    }
+    onQuitToLobby();
+  };
+
   // 3. Coup d'un joueur (tap sur une colonne 0..6)
   const handleColumnClick = async (col: number) => {
     if (isWritingMove || gameStatus === 'finished') return;
@@ -483,7 +500,7 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
 
           <button
             type="button"
-            onClick={onQuitToLobby}
+            onClick={handleQuitGame}
             className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1 transition"
           >
             <LogOut className="w-3.5 h-3.5 text-slate-400" />
@@ -680,7 +697,11 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
             </h3>
 
             <p className="text-sm text-slate-200 mb-5 leading-relaxed">
-              {endReason === 'timeout'
+              {endReason === 'left'
+                ? gameResult === (isWhite ? 'white' : 'black')
+                  ? `${opponentPseudo} n'est pas revenu à temps. Tu gagnes !`
+                  : `Tu n'es pas revenu à temps. ${opponentPseudo} gagne.`
+                : endReason === 'timeout'
                 ? gameResult === (isWhite ? 'white' : 'black')
                   ? `${opponentPseudo} n'a pas joué à temps. Tu gagnes !`
                   : `Tu n'as pas joué à temps. ${opponentPseudo} gagne.`

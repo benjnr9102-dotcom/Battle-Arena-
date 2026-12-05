@@ -280,6 +280,11 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
 
     async function initMatch() {
       try {
+        await updateDoc(matchRef, {
+          leftAt: deleteField(),
+          leftBy: deleteField(),
+        }).catch(() => {});
+
         const docSnap = await getDoc(matchRef);
         if (docSnap.exists()) {
           applyMatchSnapshotData(docSnap.data());
@@ -458,6 +463,18 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
     }
   };
 
+  const handleQuitGame = async () => {
+    try {
+      await updateDoc(doc(db, 'matches', invite.id), {
+        leftAt: serverTimestamp(),
+        leftBy: currentUserId,
+      });
+    } catch (err) {
+      console.error('Erreur écriture départ:', err);
+    }
+    onQuitToLobby();
+  };
+
   // 3. Handle Square Click & Move execution
   const handleSquareClick = async (square: Square) => {
     if (isWritingMove || gameStatus === 'finished') return;
@@ -607,7 +624,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
 
           <button
             type="button"
-            onClick={onQuitToLobby}
+            onClick={handleQuitGame}
             className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1 transition"
           >
             <LogOut className="w-3.5 h-3.5 text-slate-400" />
@@ -758,7 +775,11 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
             </h3>
 
             <p className="text-sm text-slate-200 mb-5 leading-relaxed">
-              {endReason === 'timeout'
+              {endReason === 'left'
+                ? gameResult === (isWhite ? 'white' : 'black')
+                  ? `${opponentPseudo} n'est pas revenu à temps. Tu gagnes !`
+                  : `Tu n'es pas revenu à temps. ${opponentPseudo} gagne.`
+                : endReason === 'timeout'
                 ? gameResult === (isWhite ? 'white' : 'black')
                   ? `${opponentPseudo} n'a pas joué à temps. Tu gagnes !`
                   : `Tu n'as pas joué à temps. ${opponentPseudo} gagne.`

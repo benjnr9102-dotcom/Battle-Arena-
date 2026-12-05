@@ -7,8 +7,12 @@ interface ArenaViewProps {
   userProfile: UserProfile;
   opponents: Opponent[];
   resumableOpponentPseudo?: string | null;
+  resumableLeftAtMs?: number | null;
+  resumableLeftBy?: string | null;
+  currentUserId?: string;
   onResumeMatch?: () => void;
   onResignActiveMatch?: () => void;
+  onClaimVictory?: () => void;
   onOpenChallenge: (opponent: Opponent, gameType: GameType) => void;
   onStartTraining: (gameType: GameType) => void;
   onGoToLobby: () => void;
@@ -18,8 +22,12 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
   userProfile,
   opponents,
   resumableOpponentPseudo,
+  resumableLeftAtMs,
+  resumableLeftBy,
+  currentUserId,
   onResumeMatch,
   onResignActiveMatch,
+  onClaimVictory,
   onOpenChallenge,
   onStartTraining,
   onGoToLobby,
@@ -32,8 +40,12 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
       {resumableOpponentPseudo && onResumeMatch && onResignActiveMatch && (
         <ResumableMatchBanner
           opponentPseudo={resumableOpponentPseudo}
+          leftAtMs={resumableLeftAtMs || null}
+          leftBy={resumableLeftBy || null}
+          currentUserId={currentUserId || ''}
           onResume={onResumeMatch}
           onResign={onResignActiveMatch}
+          onClaimVictory={onClaimVictory || (() => {})}
         />
       )}
 
