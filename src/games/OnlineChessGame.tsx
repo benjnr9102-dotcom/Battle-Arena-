@@ -10,6 +10,7 @@ interface OnlineChessGameProps {
   invite: ChallengeInvite;
   currentUserId: string;
   currentUserPseudo: string;
+  theme?: 'wood' | 'minimal';
   onQuitToLobby: () => void;
 }
 
@@ -21,110 +22,159 @@ function getTimestampMs(ts: any): number | null {
   return null;
 }
 
+const getPieceColors = (theme: 'wood' | 'minimal' = 'wood', color: string) => {
+  if (theme === 'minimal') {
+    return {
+      fill: color === 'w' ? '#ffffff' : '#0f172a',
+      stroke: color === 'w' ? '#0f172a' : '#94a3b8',
+    };
+  } else {
+    return {
+      fill: color === 'w' ? '#fffaee' : '#3d2314',
+      stroke: color === 'w' ? '#3d2314' : '#b08968',
+    };
+  }
+};
+
+const getSquareStyle = (theme: 'wood' | 'minimal' = 'wood', isDark: boolean) => {
+  if (theme === 'minimal') {
+    return isDark ? 'bg-[#1f2937]' : 'bg-[#f8fafc]';
+  } else {
+    return isDark ? 'bg-[#8b5a2b]' : 'bg-[#f0d9b5]';
+  }
+};
+
+const getBoardContainerStyle = (theme: 'wood' | 'minimal' = 'wood') => {
+  if (theme === 'minimal') {
+    return 'bg-[#1e293b] border-2 border-slate-700/80';
+  } else {
+    return 'bg-[#3d2314] border-2 border-[#5c351f]/80';
+  }
+};
+
 // Crisp Vector Chess Pieces (same as local chess)
-const CHESS_PIECE_SVGS: Record<string, (color: string) => React.ReactNode> = {
-  p: (color) => (
-    <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
-      <path
-        d="m 22.5,9 c -2.21,0 -4,1.79 -4,4 0,0.89 0.29,1.71 0.78,2.38 C 17.33,16.5 16,18.59 16,21 c 0,2.03 0.94,3.84 2.41,5.03 C 15.41,27.09 11,31.58 11,39.5 l 23,0 c 0,-7.92 -4.41,-12.41 -7.41,-13.47 C 28.06,24.84 29,23.03 29,21 29,18.59 27.67,16.5 25.72,15.38 26.21,14.71 26.5,13.89 26.5,13 c 0,-2.21 -1.79,-4 -4,-4 z"
-        fill={color === 'w' ? '#FFFFFF' : '#1e293b'}
-        stroke={color === 'w' ? '#0f172a' : '#94a3b8'}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-    </svg>
-  ),
-  r: (color) => (
-    <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
-      <g
-        fill={color === 'w' ? '#FFFFFF' : '#1e293b'}
-        stroke={color === 'w' ? '#0f172a' : '#94a3b8'}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M 9,39 L 36,39 L 36,36 L 9,36 z" />
-        <path d="M 12,36 L 12,32 L 33,32 L 33,36 z" />
-        <path d="M 11,14 L 11,9 L 15,9 L 15,11 L 20,11 L 20,9 L 25,9 L 25,11 L 30,11 L 30,9 L 34,9 L 34,14" />
-        <path d="M 34,14 L 31,17 L 14,17 L 11,14" />
-        <path d="M 31,17 L 31,29.5 L 14,29.5 L 14,17" />
-        <path d="M 14,29.5 L 12,32 L 33,32 L 31,29.5" />
-      </g>
-    </svg>
-  ),
-  n: (color) => (
-    <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
-      <path
-        d="m 22,10 c -4.5,0.5 -8.5,3.5 -8.5,8 0,1.5 0.5,3 1.5,4 -2,0.5 -3.5,2 -3.5,4 0,1.5 0.8,3 2,3.8 -0.5,0.7 -0.5,1.7 0,2.5 1,1.5 3,2 5,2 1,1 2.5,1.5 4,1.5 0.5,0 1,-0.2 1.5,-0.5 0.5,0.3 1,0.5 1.5,0.5 1.5,0 3,-0.5 4,-1.5 2,0 4,-0.5 5,-2 0.5,-0.8 0.5,-1.8 0,-2.5 1.2,-0.8 2,-2.3 2,-3.8 0,-2 -1.5,-3.5 -3.5,-4 1,-1 1.5,-2.5 1.5,-4 0,-4.5 -4,-7.5 -8.5,-8 z"
-        fill={color === 'w' ? '#FFFFFF' : '#1e293b'}
-        stroke={color === 'w' ? '#0f172a' : '#94a3b8'}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="20" cy="16" r="1.5" fill={color === 'w' ? '#0f172a' : '#38bdf8'} />
-    </svg>
-  ),
-  b: (color) => (
-    <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
-      <g
-        fill={color === 'w' ? '#FFFFFF' : '#1e293b'}
-        stroke={color === 'w' ? '#0f172a' : '#94a3b8'}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M 9,36 C 12.39,35.03 19.11,36.43 22.5,34 C 25.89,36.43 32.61,35.03 36,36 C 36,36 37.65,36.54 39,38 C 38.32,38.97 37.35,38.99 36,38.5 C 32.61,37.53 25.89,38.96 22.5,37.5 C 19.11,38.96 12.39,37.53 9,38.5 C 7.65,38.99 6.68,38.97 6,38 C 7.35,36.54 9,36 9,36 z" />
-        <path d="M 15,32 C 17.5,34.5 27.5,34.5 30,32 C 30.5,30.5 30,28.5 28.5,26 C 27,23.5 25.5,21.5 25.5,17.5 C 25.5,13.5 24.5,10.5 22.5,8 C 20.5,10.5 19.5,13.5 19.5,17.5 C 19.5,21.5 18,23.5 16.5,26 C 15,28.5 14.5,30.5 15,32 z" />
-        <circle cx="22.5" cy="6" r="2" />
-        <path d="M 17.5,26 L 27.5,26" />
-        <path d="M 22.5,21 L 22.5,31" />
-      </g>
-    </svg>
-  ),
-  q: (color) => (
-    <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
-      <g
-        fill={color === 'w' ? '#FFFFFF' : '#1e293b'}
-        stroke={color === 'w' ? '#0f172a' : '#94a3b8'}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="6" cy="12" r="2.5" />
-        <circle cx="14" cy="9" r="2.5" />
-        <circle cx="22.5" cy="8" r="2.5" />
-        <circle cx="31" cy="9" r="2.5" />
-        <circle cx="39" cy="12" r="2.5" />
-        <path d="M 9,26 C 17.5,24.5 30,24.5 36,26 L 38,14 L 31,25 L 22.5,12 L 14,25 L 7,14 L 9,26 z" />
-        <path d="M 9,26 C 9,28 10.5,28 11.5,30 C 12.5,31.5 12.5,31 12,33.5 C 10.5,34.5 10.5,36 10.5,36 C 19,35 26,35 34.5,36 C 34.5,36 34.5,34.5 33,33.5 C 32.5,31 32.5,31.5 33.5,30 C 34.5,28 36,28 36,26 C 27.5,24.5 17.5,24.5 9,26 z" />
-        <path d="M 11.5,30 C 15,29 30,29 33.5,30" />
-        <path d="M 12,33.5 C 18,32.5 27,32.5 33,33.5" />
-      </g>
-    </svg>
-  ),
-  k: (color) => (
-    <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
-      <g
-        fill={color === 'w' ? '#FFFFFF' : '#1e293b'}
-        stroke={color === 'w' ? '#0f172a' : '#94a3b8'}
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M 22.5,11.5 L 22.5,6" />
-        <path d="M 20,8 L 25,8" />
-        <path d="M 22.5,25 C 22.5,25 27,17.5 25.5,14.5 C 24,11.5 21,11.5 19.5,14.5 C 18,17.5 22.5,25 22.5,25 z" />
-        <path d="M 11.5,37 C 17,40.5 28,40.5 33.5,37 C 34.5,35 34,32 32,30.5 C 30,29 27.5,27.5 25,26.5 C 23.5,26 21.5,26 20,26.5 C 17.5,27.5 15,29 13,30.5 C 11,32 10.5,35 11.5,37 z" />
-      </g>
-    </svg>
-  ),
+const CHESS_PIECE_SVGS: Record<string, (color: string, theme?: 'wood' | 'minimal') => React.ReactNode> = {
+  p: (color, theme = 'wood') => {
+    const { fill, stroke } = getPieceColors(theme, color);
+    return (
+      <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
+        <path
+          d="m 22.5,9 c -2.21,0 -4,1.79 -4,4 0,0.89 0.29,1.71 0.78,2.38 C 17.33,16.5 16,18.59 16,21 c 0,2.03 0.94,3.84 2.41,5.03 C 15.41,27.09 11,31.58 11,39.5 l 23,0 c 0,-7.92 -4.41,-12.41 -7.41,-13.47 C 28.06,24.84 29,23.03 29,21 29,18.59 27.67,16.5 25.72,15.38 26.21,14.71 26.5,13.89 26.5,13 c 0,-2.21 -1.79,-4 -4,-4 z"
+          fill={fill}
+          stroke={stroke}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  },
+  r: (color, theme = 'wood') => {
+    const { fill, stroke } = getPieceColors(theme, color);
+    return (
+      <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
+        <g
+          fill={fill}
+          stroke={stroke}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M 9,39 L 36,39 L 36,36 L 9,36 z" />
+          <path d="M 12,36 L 12,32 L 33,32 L 33,36 z" />
+          <path d="M 11,14 L 11,9 L 15,9 L 15,11 L 20,11 L 20,9 L 25,9 L 25,11 L 30,11 L 30,9 L 34,9 L 34,14" />
+          <path d="M 34,14 L 31,17 L 14,17 L 11,14" />
+          <path d="M 31,17 L 31,29.5 L 14,29.5 L 14,17" />
+          <path d="M 14,29.5 L 12,32 L 33,32 L 31,29.5" />
+        </g>
+      </svg>
+    );
+  },
+  n: (color, theme = 'wood') => {
+    const { fill, stroke } = getPieceColors(theme, color);
+    return (
+      <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
+        <path
+          d="m 22,10 c -4.5,0.5 -8.5,3.5 -8.5,8 0,1.5 0.5,3 1.5,4 -2,0.5 -3.5,2 -3.5,4 0,1.5 0.8,3 2,3.8 -0.5,0.7 -0.5,1.7 0,2.5 1,1.5 3,2 5,2 1,1 2.5,1.5 4,1.5 0.5,0 1,-0.2 1.5,-0.5 0.5,0.3 1,0.5 1.5,0.5 1.5,0 3,-0.5 4,-1.5 2,0 4,-0.5 5,-2 0.5,-0.8 0.5,-1.8 0,-2.5 1.2,-0.8 2,-2.3 2,-3.8 0,-2 -1.5,-3.5 -3.5,-4 1,-1 1.5,-2.5 1.5,-4 0,-4.5 -4,-7.5 -8.5,-8 z"
+          fill={fill}
+          stroke={stroke}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="20" cy="16" r="1.5" fill={stroke} />
+      </svg>
+    );
+  },
+  b: (color, theme = 'wood') => {
+    const { fill, stroke } = getPieceColors(theme, color);
+    return (
+      <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
+        <g
+          fill={fill}
+          stroke={stroke}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M 9,36 C 12.39,35.03 19.11,36.43 22.5,34 C 25.89,36.43 32.61,35.03 36,36 C 36,36 37.65,36.54 39,38 C 38.32,38.97 37.35,38.99 36,38.5 C 32.61,37.53 25.89,38.96 22.5,37.5 C 19.11,38.96 12.39,37.53 9,38.5 C 7.65,38.99 6.68,38.97 6,38 C 7.35,36.54 9,36 9,36 z" />
+          <path d="M 15,32 C 17.5,34.5 27.5,34.5 30,32 C 30.5,30.5 30,28.5 28.5,26 C 27,23.5 25.5,21.5 25.5,17.5 C 25.5,13.5 24.5,10.5 22.5,8 C 20.5,10.5 19.5,13.5 19.5,17.5 C 19.5,21.5 18,23.5 16.5,26 C 15,28.5 14.5,30.5 15,32 z" />
+          <circle cx="22.5" cy="6" r="2" />
+          <path d="M 17.5,26 L 27.5,26" />
+          <path d="M 22.5,21 L 22.5,31" />
+        </g>
+      </svg>
+    );
+  },
+  q: (color, theme = 'wood') => {
+    const { fill, stroke } = getPieceColors(theme, color);
+    return (
+      <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
+        <g
+          fill={fill}
+          stroke={stroke}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="6" cy="12" r="2.5" />
+          <circle cx="14" cy="9" r="2.5" />
+          <circle cx="22.5" cy="8" r="2.5" />
+          <circle cx="31" cy="9" r="2.5" />
+          <circle cx="39" cy="12" r="2.5" />
+          <path d="M 9,26 C 17.5,24.5 30,24.5 36,26 L 38,14 L 31,25 L 22.5,12 L 14,25 L 7,14 L 9,26 z" />
+          <path d="M 9,26 C 9,28 10.5,28 11.5,30 C 12.5,31.5 12.5,31 12,33.5 C 10.5,34.5 10.5,36 10.5,36 C 19,35 26,35 34.5,36 C 34.5,36 34.5,34.5 33,33.5 C 32.5,31 32.5,31.5 33.5,30 C 34.5,28 36,28 36,26 C 27.5,24.5 17.5,24.5 9,26 z" />
+          <path d="M 11.5,30 C 15,29 30,29 33.5,30" />
+          <path d="M 12,33.5 C 18,32.5 27,32.5 33,33.5" />
+        </g>
+      </svg>
+    );
+  },
+  k: (color, theme = 'wood') => {
+    const { fill, stroke } = getPieceColors(theme, color);
+    return (
+      <svg viewBox="0 0 45 45" className="w-full h-full drop-shadow">
+        <g
+          fill={fill}
+          stroke={stroke}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M 22.5,11.5 L 22.5,6" />
+          <path d="M 20,8 L 25,8" />
+          <path d="M 22.5,25 C 22.5,25 27,17.5 25.5,14.5 C 24,11.5 21,11.5 19.5,14.5 C 18,17.5 22.5,25 22.5,25 z" />
+          <path d="M 11.5,37 C 17,40.5 28,40.5 33.5,37 C 34.5,35 34,32 32,30.5 C 30,29 27.5,27.5 25,26.5 C 23.5,26 21.5,26 20,26.5 C 17.5,27.5 15,29 13,30.5 C 11,32 10.5,35 11.5,37 z" />
+        </g>
+      </svg>
+    );
+  },
 };
 
 export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
   invite,
   currentUserId,
   currentUserPseudo,
+  theme = 'wood',
   onQuitToLobby,
 }) => {
   const [chess] = useState<Chess>(() => new Chess());

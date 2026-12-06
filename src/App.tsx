@@ -245,6 +245,7 @@ export default function App() {
             draws: data.draws || 0,
             totalTokensWon: data.totalTokensWon || 0,
             totalFeesPaid: data.totalFeesPaid || 0,
+            theme: data.theme === 'minimal' ? 'minimal' : 'wood',
           });
           const nextActiveMatchId =
             typeof data.activeMatchId === 'string' && data.activeMatchId.trim()
@@ -947,6 +948,13 @@ export default function App() {
     }
   };
 
+  const handleUpdateTheme = async (newTheme: 'wood' | 'minimal') => {
+    if (!currentUser) return;
+    await updateDoc(doc(db, 'users', currentUser.uid), {
+      theme: newTheme,
+    });
+  };
+
   // Receiver declines incoming invitation
   const handleDeclineIncomingInvite = async (invite: ChallengeInvite) => {
     if (isRespondingInvite) return;
@@ -1264,6 +1272,7 @@ export default function App() {
               invite={activeOnlineChessInvite}
               currentUserId={currentUser.uid}
               currentUserPseudo={userProfile.username || 'Joueur'}
+              theme={userProfile.theme || 'wood'}
               onQuitToLobby={() => {
                 setActiveOnlineChessInvite(null);
                 setOutgoingInvite(null);
@@ -1276,6 +1285,7 @@ export default function App() {
             <ChessGame
               opponent={activeGame.opponent}
               stake={activeGame.stake}
+              theme={userProfile.theme || 'wood'}
               onFinishGame={handleFinishGame}
               onQuit={() => {
                 if (confirm('Voulez-vous abandonner la partie ?')) {
@@ -1376,6 +1386,7 @@ export default function App() {
                 onUpdatePhoto={handleUpdatePhoto}
                 onResetTokens={handleResetTokens}
                 onChangePassword={handleChangePassword}
+                onChangeTheme={handleUpdateTheme}
                 onSignOut={handleSignOut}
               />
             )}

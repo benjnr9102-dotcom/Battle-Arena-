@@ -47,6 +47,7 @@ export interface UserProfile {
   draws: number;
   totalTokensWon: number;
   totalFeesPaid: number;
+  theme?: 'wood' | 'minimal';
 }
 
 export interface FirestoreUser {

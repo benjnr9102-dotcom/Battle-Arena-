@@ -14,6 +14,7 @@ import {
   KeyRound,
   ShieldCheck,
   Mail,
+  Sparkles,
 } from 'lucide-react';
 import { UserProfile } from '../types';
 import { resizeImageTo128Jpeg } from '../utils/imageResize';
@@ -25,6 +26,7 @@ interface ProfileViewProps {
   onUpdatePhoto: (photoDataUrl: string) => Promise<void> | void;
   onResetTokens: () => Promise<void> | void;
   onChangePassword: () => Promise<void>;
+  onChangeTheme?: (theme: 'wood' | 'minimal') => Promise<void> | void;
   onSignOut: () => Promise<void> | void;
 }
 
@@ -35,6 +37,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onUpdatePhoto,
   onResetTokens,
   onChangePassword,
+  onChangeTheme,
   onSignOut,
 }) => {
   const [isEditing, setIsEditing] = useState<boolean>(false);
@@ -43,6 +46,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [isUploadingPhoto, setIsUploadingPhoto] = useState<boolean>(false);
   const [isResettingPassword, setIsResettingPassword] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
+
+  const handleThemeChange = async (newTheme: 'wood' | 'minimal') => {
+    if (userProfile.theme === newTheme || !onChangeTheme) return;
+    try {
+      setErrorMessage('');
+      await onChangeTheme(newTheme);
+      triggerToast('Thème mis à jour !');
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Impossible de modifier le thème.');
+    }
+  };
 
   const handleSaveName = async () => {
     const trimmed = usernameInput.trim();
@@ -310,6 +324,74 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               {userProfile.totalFeesPaid.toLocaleString('fr-FR')} ₿ frais prélevés
             </span>
           </div>
+        </div>
+      </div>
+
+      {/* Chess Board Theme Selection */}
+      <div className="bg-[#131b2e] border border-slate-700/80 rounded-2xl p-3.5 space-y-3">
+        <div className="flex items-center gap-2 text-cyan-400 font-display font-bold text-sm">
+          <Sparkles className="w-4 h-4" />
+          <span>Thème de l'échiquier</span>
+        </div>
+
+        <p className="text-[11px] text-slate-400 leading-relaxed">
+          Choisissez le style visuel de votre échiquier pour vos parties.
+        </p>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          {/* Theme 1: Wood */}
+          <button
+            type="button"
+            onClick={() => handleThemeChange('wood')}
+            className={`p-3 rounded-xl border text-left transition relative overflow-hidden ${
+              userProfile.theme === 'minimal'
+                ? 'bg-slate-900/60 border-slate-700 hover:border-slate-600 text-slate-300'
+                : 'bg-[#3d2314]/40 border-cyan-400 ring-2 ring-cyan-500/30 text-white'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-display font-bold text-xs">Bois foncé & Crème</span>
+              {userProfile.theme !== 'minimal' && (
+                <div className="w-4 h-4 rounded-full bg-cyan-400 text-black flex items-center justify-center">
+                  <Check className="w-2.5 h-2.5" />
+                </div>
+              )}
+            </div>
+            {/* Mini preview board */}
+            <div className="w-full aspect-square max-w-[80px] bg-[#3d2314] rounded border border-[#5c351f] grid grid-cols-2 gap-0.5 p-0.5 mx-auto">
+              <div className="bg-[#f0d9b5] rounded-xs" />
+              <div className="bg-[#8b5a2b] rounded-xs" />
+              <div className="bg-[#8b5a2b] rounded-xs" />
+              <div className="bg-[#f0d9b5] rounded-xs" />
+            </div>
+          </button>
+
+          {/* Theme 2: Minimal */}
+          <button
+            type="button"
+            onClick={() => handleThemeChange('minimal')}
+            className={`p-3 rounded-xl border text-left transition relative overflow-hidden ${
+              userProfile.theme === 'minimal'
+                ? 'bg-slate-900/80 border-cyan-400 ring-2 ring-cyan-500/30 text-white'
+                : 'bg-slate-900/60 border-slate-700 hover:border-slate-600 text-slate-300'
+            }`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-display font-bold text-xs">Minimaliste</span>
+              {userProfile.theme === 'minimal' && (
+                <div className="w-4 h-4 rounded-full bg-cyan-400 text-black flex items-center justify-center">
+                  <Check className="w-2.5 h-2.5" />
+                </div>
+              )}
+            </div>
+            {/* Mini preview board */}
+            <div className="w-full aspect-square max-w-[80px] bg-slate-800 rounded border border-slate-700 grid grid-cols-2 gap-0.5 p-0.5 mx-auto">
+              <div className="bg-slate-100 rounded-xs" />
+              <div className="bg-slate-900 rounded-xs" />
+              <div className="bg-slate-900 rounded-xs" />
+              <div className="bg-slate-100 rounded-xs" />
+            </div>
+          </button>
         </div>
       </div>
 
