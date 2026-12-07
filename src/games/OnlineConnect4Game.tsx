@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
 import { ChallengeInvite } from '../types';
-import { AlertOctagon, LogOut, Loader2, Check, Flag, Clock } from 'lucide-react';
+import { AlertOctagon, LogOut, Loader2, Check, Flag, Clock, Volume2, VolumeX } from 'lucide-react';
 import { ResignConfirmModal } from '../components/ResignConfirmModal';
 import {
   CONNECT4_EMPTY_BOARD,
@@ -16,6 +16,8 @@ interface OnlineConnect4GameProps {
   invite: ChallengeInvite;
   currentUserId: string;
   currentUserPseudo: string;
+  theme?: 'wood' | 'minimal';
+  onChangeTheme?: (theme: 'wood' | 'minimal') => void;
   onQuitToLobby: () => void;
 }
 
@@ -31,6 +33,8 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
   invite,
   currentUserId,
   currentUserPseudo,
+  theme = 'wood',
+  onChangeTheme,
   onQuitToLobby,
 }) => {
   const [board, setBoard] = useState<string>(CONNECT4_EMPTY_BOARD);
@@ -55,12 +59,12 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
 
   const [showResignConfirm, setShowResignConfirm] = useState<boolean>(false);
   const [isResigning, setIsResigning] = useState<boolean>(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   const wroteActiveMatchRef = useRef<boolean>(false);
   const clearedActiveMatchRef = useRef<boolean>(false);
   const prevStatusRef = useRef<string>('active');
 
-  // Pour Puissance 4 : l'invité (toUid) est blanc et commence, celui qui défie (fromUid) est noir.
   const [whitePseudo, setWhitePseudo] = useState<string>(
     (invite.toPseudo || 'Joueur Blanc').substring(0, 20)
   );
@@ -95,6 +99,7 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
   }, [currentUserId]);
 
   const playSound = useCallback((type: 'drop' | 'gameover') => {
+    if (!soundEnabled) return;
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
@@ -120,7 +125,7 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
         osc.stop(ctx.currentTime + 0.25);
       }
     } catch (e) {}
-  }, []);
+  }, [soundEnabled]);
 
   const applyMatchData = useCallback(
     (data: any) => {
@@ -180,7 +185,6 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
     [clearActiveMatch, markActiveMatch, playSound]
   );
 
-  // 1. Creation / Initialization + single-document onSnapshot listener on matches/{id}
   useEffect(() => {
     let isMounted = true;
     let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
@@ -198,241 +202,177 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
       turn: 'w',
       moveCount: 0,
       status: 'active',
-      lastMoveAt: serverTimestamp(),
       createdAt: serverTimestamp(),
+      lastMoveAt: serverTimestamp(),
     });
+
+    getDoc(matchRef)
+      .then((snap) => {
+        if (!isMounted) return;
+        if (snap.exists()) {
+          applyMatchData(snap.data());
+          setIsReady(true);
+        } else {
+          setLoadingText('Création de la partie...');
+          setDoc(matchRef, buildInitialData())
+            .then(() => {
+              if (!isMounted) return;
+              setIsReady(true);
+            })
+            .catch((err) => {
+              console.error('Erreur création match connect4:', err);
+              if (!isMounted) return;
+              getDoc(matchRef).then((retrySnap) => {
+                if (retrySnap.exists()) {
+                  applyMatchData(retrySnap.data());
+                  setIsReady(true);
+                } else {
+                  setErrorMessage("Impossible d'initialiser la partie.");
+                  setIsReady(true);
+                }
+              });
+            });
+        }
+      })
+      .catch((err) => {
+        console.error('Erreur getDoc match connect4:', err);
+        if (!isMounted) return;
+        fallbackTimer = setTimeout(() => {
+          if (isMounted) setIsReady(true);
+        }, 1500);
+      });
 
     const unsubscribe = onSnapshot(
       matchRef,
       (docSnap) => {
         if (!isMounted) return;
         if (docSnap.exists()) {
-          if (fallbackTimer) {
-            clearTimeout(fallbackTimer);
-            fallbackTimer = null;
-          }
           applyMatchData(docSnap.data());
-          setIsReady(true);
         }
       },
-      (error) => {
-        console.error('Erreur écoute partie en ligne:', error);
+      (err) => {
+        console.error('Erreur snapshot match connect4:', err);
       }
     );
-
-    async function initMatch() {
-      try {
-        await updateDoc(matchRef, {
-          leftAt: deleteField(),
-          leftBy: deleteField(),
-        }).catch(() => {});
-
-        const docSnap = await getDoc(matchRef);
-        if (!isMounted) return;
-
-        if (docSnap.exists()) {
-          applyMatchData(docSnap.data());
-          setIsReady(true);
-          return;
-        }
-
-        if (isWhite) {
-          // L'invité (blanc) crée immédiatement la partie
-          await setDoc(matchRef, buildInitialData());
-          markActiveMatch();
-          if (isMounted) setIsReady(true);
-        } else {
-          // L'autre joueur attend au max 5 secondes que l'invité crée le document, sinon crée en secours
-          setLoadingText('Préparation de la partie...');
-          fallbackTimer = setTimeout(async () => {
-            if (!isMounted) return;
-            try {
-              const checkSnap = await getDoc(matchRef);
-              if (!checkSnap.exists()) {
-                await setDoc(matchRef, buildInitialData());
-                markActiveMatch();
-              } else {
-                applyMatchData(checkSnap.data());
-              }
-              if (isMounted) setIsReady(true);
-            } catch (err) {
-              if (isMounted) setIsReady(true);
-            }
-          }, 5000);
-        }
-      } catch (err) {
-        console.error('Erreur initialisation partie en ligne:', err);
-        if (isMounted) setIsReady(true);
-      }
-    }
-
-    initMatch();
 
     return () => {
       isMounted = false;
       unsubscribe();
       if (fallbackTimer) clearTimeout(fallbackTimer);
     };
-  }, [
-    invite.id,
-    invite.fromUid,
-    invite.toUid,
-    invite.fromPseudo,
-    invite.toPseudo,
-    invite.stake,
-    isWhite,
-    applyMatchData,
-    markActiveMatch,
-  ]);
+  }, [invite.id, invite.toUid, invite.fromUid, invite.toPseudo, invite.fromPseudo, invite.stake, applyMatchData]);
 
-  // Countdown timer effect
+  // Turn timeout check (120s)
   useEffect(() => {
     if (gameStatus !== 'active' || !lastMoveAtMs) return;
 
-    const updateRemaining = () => {
-      const elapsedMs = Date.now() - lastMoveAtMs;
-      const leftSec = Math.max(0, 120 - Math.floor(elapsedMs / 1000));
-      setRemainingSec(leftSec);
-    };
+    const interval = setInterval(() => {
+      const elapsedSec = Math.floor((Date.now() - lastMoveAtMs) / 1000);
+      const left = Math.max(0, 120 - elapsedSec);
+      setRemainingSec(left);
+    }, 1000);
 
-    updateRemaining();
-    const interval = setInterval(updateRemaining, 1000);
     return () => clearInterval(interval);
   }, [gameStatus, lastMoveAtMs]);
 
-  // Claim victory on timeout
-  const handleClaimTimeout = async () => {
-    if (gameStatus === 'finished' || isClaimingTimeout) return;
-    setIsClaimingTimeout(true);
+  const handleColumnClick = async (col: number) => {
+    if (gameStatus !== 'active' || isWritingMove || turn !== playerColor) return;
+
+    const dropped = dropPiece(board, col, playerColor === 'w' ? '1' : '2');
+    if (!dropped) return;
+
+    const nextBoard = dropped.nextBoard;
+    const nextMoves = moveCount + 1;
+    const nextTurn = turn === 'w' ? 'b' : 'w';
+
+    const win = findWinningCells(nextBoard, playerColor === 'w' ? '1' : '2');
+    const isDraw = nextMoves >= 42 && !win;
+
+    const newStatus = win || isDraw ? 'finished' : 'active';
+    const newResult = win ? (playerColor === 'w' ? 'white' : 'black') : isDraw ? 'draw' : null;
+    const newEndReason = win ? 'win' : isDraw ? 'draw' : null;
+
+    setIsWritingMove(true);
     setErrorMessage('');
 
     try {
-      await updateDoc(doc(db, 'matches', invite.id), {
+      const matchRef = doc(db, 'matches', invite.id);
+      await updateDoc(matchRef, {
+        board: nextBoard,
+        turn: nextTurn,
+        moveCount: nextMoves,
+        lastMove: col,
+        lastMoveAt: serverTimestamp(),
+        status: newStatus,
+        ...(newResult ? { result: newResult } : {}),
+        ...(newEndReason ? { endReason: newEndReason } : {}),
+      });
+      playSound('drop');
+    } catch (err: any) {
+      console.error('Erreur écriture coup connect4:', err);
+      setErrorMessage("Impossible d'envoyer le coup. Vérifie ta connexion.");
+    } finally {
+      setIsWritingMove(false);
+    }
+  };
+
+  const handleConfirmResign = async () => {
+    if (isResigning || gameStatus !== 'finished') {
+      const winnerColor = playerColor === 'w' ? 'black' : 'white';
+      setIsResigning(true);
+      setErrorMessage('');
+      try {
+        const matchRef = doc(db, 'matches', invite.id);
+        await updateDoc(matchRef, {
+          status: 'finished',
+          endReason: 'resign',
+          result: winnerColor,
+        });
+        setShowResignConfirm(false);
+      } catch (err: any) {
+        console.error("Erreur d'abandon connect4:", err);
+        setErrorMessage("Impossible d'envoyer l'abandon.");
+      } finally {
+        setIsResigning(false);
+      }
+    }
+  };
+
+  const handleClaimTimeout = async () => {
+    if (isClaimingTimeout || turn === playerColor || gameStatus !== 'finished') return;
+    setIsClaimingTimeout(true);
+    try {
+      const matchRef = doc(db, 'matches', invite.id);
+      await updateDoc(matchRef, {
         status: 'finished',
         endReason: 'timeout',
         result: playerColor === 'w' ? 'white' : 'black',
       });
-      clearActiveMatch();
-    } catch (err) {
-      console.error('Erreur réclamation temps:', err);
-      try {
-        const snap = await getDoc(doc(db, 'matches', invite.id));
-        if (snap.exists()) {
-          applyMatchData(snap.data());
-        }
-      } catch (e) {}
-      setErrorMessage('La partie continue');
+    } catch (err: any) {
+      console.error('Erreur réclamation timeout:', err);
     } finally {
       setIsClaimingTimeout(false);
     }
   };
 
-  // 2. Abandon (écrit UNIQUEMENT status, endReason, result)
-  const handleConfirmResign = async () => {
-    if (isResigning || gameStatus === 'finished') return;
-
-    setIsResigning(true);
-    setErrorMessage('');
-
-    const winnerColor = isWhite ? 'black' : 'white';
-
-    try {
-      await updateDoc(doc(db, 'matches', invite.id), {
-        status: 'finished',
-        endReason: 'resign',
-        result: winnerColor,
-      });
-      setShowResignConfirm(false);
-      clearActiveMatch();
-    } catch (resignErr) {
-      console.error('Erreur écriture abandon:', resignErr);
-      setShowResignConfirm(false);
-      try {
-        const snap = await getDoc(doc(db, 'matches', invite.id));
-        if (snap.exists()) {
-          applyMatchData(snap.data());
-        }
-      } catch (e) {}
-      setErrorMessage("Impossible d'abandonner : la partie est déjà terminée.");
-    } finally {
-      setIsResigning(false);
-    }
-  };
-
   const handleQuitGame = async () => {
     try {
-      await updateDoc(doc(db, 'matches', invite.id), {
-        leftAt: serverTimestamp(),
-        leftBy: currentUserId,
-      });
-    } catch (err) {
-      console.error('Erreur écriture départ:', err);
-    }
+      await updateDoc(doc(db, 'users', currentUserId), {
+        activeMatchId: deleteField(),
+      }).catch(() => {});
+    } catch (e) {}
     onQuitToLobby();
   };
 
-  // 3. Coup d'un joueur (tap sur une colonne 0..6)
-  const handleColumnClick = async (col: number) => {
-    if (isWritingMove || gameStatus === 'finished') return;
-    if (turn !== playerColor) return;
+  const isWinningCell = (r: number, c: number) =>
+    winningCells.some(([wr, wc]) => wr === r && wc === c);
 
-    const myPiece: '1' | '2' = playerColor === 'w' ? '1' : '2';
-    const dropped = dropPiece(board, col, myPiece);
-    if (!dropped) return;
+  const displayRows = [5, 4, 3, 2, 1, 0];
+  const displayCols = [0, 1, 2, 3, 4, 5, 6];
 
-    const nextBoard = dropped.nextBoard;
-    const nextTurn: 'w' | 'b' = playerColor === 'w' ? 'b' : 'w';
-    const nextMoveCount = moveCount + 1;
-    const lastMoveStr = String(col);
-
-    const win = findWinningCells(nextBoard, myPiece);
-    let nextStatus: 'active' | 'finished' = 'active';
-    let nextResult: 'white' | 'black' | 'draw' | null = null;
-
-    if (win) {
-      nextStatus = 'finished';
-      nextResult = playerColor === 'w' ? 'white' : 'black';
-    } else if (nextMoveCount >= 42) {
-      nextStatus = 'finished';
-      nextResult = 'draw';
-    }
-
-    setIsWritingMove(true);
-    setErrorMessage('');
-    setHoveredCol(null);
-
-    try {
-      const matchRef = doc(db, 'matches', invite.id);
-      const updatePayload: any = {
-        board: nextBoard,
-        turn: nextTurn,
-        moveCount: nextMoveCount,
-        lastMove: lastMoveStr,
-        status: nextStatus,
-        lastMoveAt: serverTimestamp(),
-      };
-      if (nextResult !== null) {
-        updatePayload.result = nextResult;
-      }
-
-      await updateDoc(matchRef, updatePayload);
-      playSound('drop');
-      if (nextStatus === 'finished') {
-        playSound('gameover');
-      }
-    } catch (writeErr) {
-      console.error('Erreur écriture coup Puissance 4:', writeErr);
-      try {
-        const snap = await getDoc(doc(db, 'matches', invite.id));
-        if (snap.exists()) {
-          applyMatchData(snap.data());
-        }
-      } catch (e) {}
-      setErrorMessage('Coup non enregistré, réessaie');
-    } finally {
-      setIsWritingMove(false);
-    }
-  };
+  const canPlay = gameStatus === 'active' && !isWritingMove && turn === playerColor;
+  const previewRow =
+    canPlay && hoveredCol !== null ? getDropRow(board, hoveredCol) : null;
 
   if (!isReady) {
     return (
@@ -447,36 +387,29 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
     );
   }
 
-  const displayRows = [5, 4, 3, 2, 1, 0];
-  const displayCols = [0, 1, 2, 3, 4, 5, 6];
-  const canPlay = !isWritingMove && gameStatus !== 'finished' && turn === playerColor;
-  const previewRow =
-    canPlay && hoveredCol !== null ? getDropRow(board, hoveredCol) : null;
-
-  const isWinningCell = (r: number, c: number) =>
-    winningCells.some(([wr, wc]) => wr === r && wc === c);
-
   const winnerPseudo =
-    gameResult === 'white' ? whitePseudo : gameResult === 'black' ? blackPseudo : '';
+    gameResult === 'white'
+      ? whitePseudo
+      : gameResult === 'black'
+      ? blackPseudo
+      : null;
 
   return (
     <div className="w-full max-w-md mx-auto p-3.5 flex flex-col pb-24">
       {/* Top Banner: Opponent Bar */}
       <div className="bg-[#131b2e] border border-slate-700/80 rounded-xl p-3 mb-3 flex items-center justify-between shadow-md">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center font-display font-bold text-white ring-2 ring-slate-600 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-slate-700 to-slate-800 flex items-center justify-center font-display font-bold text-white ring-2 ring-slate-600">
             {opponentPseudo.charAt(0).toUpperCase()}
           </div>
-          <div className="min-w-0">
+          <div>
             <div className="flex items-center gap-1.5">
-              <span className="font-display font-bold text-base text-white truncate">
-                {opponentPseudo}
-              </span>
-              <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono shrink-0">
+              <span className="font-display font-bold base text-white">{opponentPseudo}</span>
+              <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">
                 {isWhite ? 'Noirs' : 'Blancs'}
               </span>
             </div>
-            <p className="text-xs text-slate-400 truncate">
+            <p className="text-xs text-slate-400">
               {turn !== playerColor && gameStatus !== 'finished' ? (
                 <span className="text-cyan-400 font-semibold">Au tour de {opponentPseudo}</span>
               ) : (
@@ -484,28 +417,6 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
               )}
             </p>
           </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {gameStatus !== 'finished' && (
-            <button
-              type="button"
-              onClick={() => setShowResignConfirm(true)}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-200 bg-red-950/60 hover:bg-red-900/70 border border-red-800/60 flex items-center gap-1 transition"
-            >
-              <Flag className="w-3.5 h-3.5 text-red-400" />
-              <span>Abandonner</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleQuitGame}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1 transition"
-          >
-            <LogOut className="w-3.5 h-3.5 text-slate-400" />
-            <span>Quitter</span>
-          </button>
         </div>
       </div>
 
@@ -563,9 +474,11 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
 
       {/* Connect 4 Board */}
       <div
-        className={`w-full bg-gradient-to-b from-blue-700 to-blue-900 border-2 border-blue-500/50 rounded-2xl p-2.5 shadow-2xl mb-3 relative select-none ${
-          isWritingMove ? 'opacity-80 pointer-events-none' : ''
-        }`}
+        className={`w-full rounded-2xl p-2.5 shadow-2xl mb-3 relative select-none border-2 transition-colors ${
+          theme === 'minimal'
+            ? 'bg-[#0b0f19] border-slate-600'
+            : 'bg-gradient-to-b from-blue-700 to-blue-900 border-blue-500/50'
+        } ${isWritingMove ? 'opacity-80 pointer-events-none' : ''}`}
         onMouseLeave={() => setHoveredCol(null)}
       >
         <div className="grid grid-cols-7 gap-1.5">
@@ -583,10 +496,8 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
                   key={`${r}-${c}`}
                   type="button"
                   disabled={!colPlayable}
-                  onMouseEnter={() => setHoveredCol(c)}
-                  onFocus={() => setHoveredCol(c)}
                   onClick={() => handleColumnClick(c)}
-                  aria-label={`Colonne ${c + 1}`}
+                  onMouseEnter={() => setHoveredCol(c)}
                   className={`aspect-square rounded-full p-0.5 flex items-center justify-center transition-all ${
                     isColHovered
                       ? 'bg-blue-500/40 ring-2 ring-cyan-300/60'
@@ -598,13 +509,19 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
                   <div
                     className={`w-full h-full rounded-full transition-all duration-150 ${
                       cell === '1'
-                        ? 'bg-gradient-to-br from-white via-slate-100 to-slate-300 border-2 border-cyan-200 shadow-[inset_0_2px_4px_rgba(255,255,255,0.9),0_2px_6px_rgba(0,0,0,0.5)]'
+                        ? theme === 'minimal'
+                          ? 'bg-white border-2 border-black shadow-md'
+                          : 'bg-gradient-to-br from-white via-slate-100 to-slate-300 border-2 border-cyan-200 shadow-[inset_0_2px_4px_rgba(255,255,255,0.9),0_2px_6px_rgba(0,0,0,0.5)]'
                         : cell === '2'
-                        ? 'bg-gradient-to-br from-slate-800 via-slate-900 to-black border-2 border-amber-400 ring-2 ring-inset ring-amber-500/40 shadow-[0_2px_6px_rgba(0,0,0,0.7)]'
+                        ? theme === 'minimal'
+                          ? 'bg-[#0f172a] border-2 border-white shadow-md'
+                          : 'bg-gradient-to-br from-slate-800 via-slate-900 to-black border-2 border-amber-400 ring-2 ring-inset ring-amber-500/40 shadow-[0_2px_6px_rgba(0,0,0,0.7)]'
                         : isPreview
                         ? isWhite
                           ? 'bg-white/25 border border-white/50'
                           : 'bg-amber-400/25 border border-amber-400/50'
+                        : theme === 'minimal'
+                        ? 'bg-[#1e293b] border border-slate-700 shadow-inner'
                         : 'bg-[#070b14] border border-blue-950/90 shadow-inner'
                     } ${
                       isWinner
@@ -646,7 +563,7 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
       )}
 
       {/* Bottom Banner: Player Bar */}
-      <div className="bg-[#131b2e] border border-slate-700/80 rounded-xl p-3 flex items-center justify-between shadow-md">
+      <div className="bg-[#131b2e] border border-slate-700/80 rounded-xl p-3 mb-3 flex items-center justify-between shadow-md">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-display font-bold text-white ring-2 ring-cyan-400/60 shrink-0">
             {currentUserPseudo.charAt(0).toUpperCase()}
@@ -661,7 +578,7 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-400">
-              Duel amical · {moveCount}/42 coups
+              Mise : <strong className="text-white">{invite.stake} jetons</strong>
             </p>
           </div>
         </div>
@@ -674,10 +591,58 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
         )}
       </div>
 
+      {/* Action Controls: Sound, Theme, Abandonner, Quitter */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button
+          type="button"
+          onClick={() => setSoundEnabled((v) => !v)}
+          className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
+        >
+          {soundEnabled ? (
+            <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+          ) : (
+            <VolumeX className="w-3.5 h-3.5 text-slate-500" />
+          )}
+          <span>{soundEnabled ? 'Sons On' : 'Muet'}</span>
+        </button>
+
+        {onChangeTheme && (
+          <button
+            type="button"
+            onClick={() => onChangeTheme(theme === 'minimal' ? 'wood' : 'minimal')}
+            className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
+          >
+            <span>🎨</span>
+            <span>{theme === 'minimal' ? 'Minimal' : 'Bois'}</span>
+          </button>
+        )}
+
+        {gameStatus !== 'finished' && (
+          <button
+            type="button"
+            onClick={() => setShowResignConfirm(true)}
+            className="py-2 px-3 rounded-xl text-xs font-semibold text-red-300 bg-red-950/40 hover:bg-red-900/50 border border-red-800/60 flex items-center justify-center gap-1.5 transition"
+          >
+            <Flag className="w-3.5 h-3.5 text-red-400" />
+            <span>Abandonner</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={handleQuitGame}
+          className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
+        >
+          <LogOut className="w-3.5 h-3.5 text-slate-400" />
+          <span>Quitter</span>
+        </button>
+      </div>
+
       {/* Resign Confirmation Modal */}
       <ResignConfirmModal
         isOpen={showResignConfirm}
         isSubmitting={isResigning}
+        message="Êtes-vous sûr d'abandonner cette partie de Puissance 4 ? Votre mise sera perdue."
         onConfirmResign={handleConfirmResign}
         onContinuePlaying={() => {
           if (!isResigning) setShowResignConfirm(false);
@@ -707,10 +672,10 @@ export const OnlineConnect4Game: React.FC<OnlineConnect4GameProps> = ({
                   : `Tu n'as pas joué à temps. ${opponentPseudo} gagne.`
                 : endReason === 'resign'
                 ? gameResult === (isWhite ? 'white' : 'black')
-                  ? `${opponentPseudo} a abandonné, ${currentUserPseudo} gagne !`
-                  : `Tu as abandonné, ${opponentPseudo} gagne !`
+                  ? `${opponentPseudo} a abandonné, tu gagnes !`
+                  : `Tu as abandonné, ${opponentPseudo} gagne`
                 : gameResult === 'draw'
-                ? 'Match nul'
+                ? 'Match nul !'
                 : winnerPseudo
                 ? `${winnerPseudo} gagne !`
                 : 'La partie est terminée.'}

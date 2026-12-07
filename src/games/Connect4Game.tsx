@@ -8,13 +8,18 @@ import {
   findWinningCells,
   chooseConnect4AiColumn,
 } from '../services/connect4Engine';
+import { ResignConfirmModal } from '../components/ResignConfirmModal';
 
 interface Connect4GameProps {
+  theme?: 'wood' | 'minimal';
+  onChangeTheme?: (theme: 'wood' | 'minimal') => void;
   onFinishGame: (result: 'victory' | 'defeat' | 'draw', scoreDetail?: string, notes?: string) => void;
   onQuit: () => void;
 }
 
 export const Connect4Game: React.FC<Connect4GameProps> = ({
+  theme = 'wood',
+  onChangeTheme,
   onFinishGame,
   onQuit,
 }) => {
@@ -27,6 +32,7 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
   const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
   const [isGameOver, setIsGameOver] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [showResignModal, setShowResignModal] = useState<boolean>(false);
 
   const aiTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -309,8 +315,8 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
         </div>
       </div>
 
-      {/* Action Controls: Sound & Quit */}
-      <div className="grid grid-cols-2 gap-2">
+      {/* Action Controls: Sound, Theme, Resign */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button
           type="button"
           onClick={() => setSoundEnabled((v) => !v)}
@@ -324,15 +330,36 @@ export const Connect4Game: React.FC<Connect4GameProps> = ({
           <span>{soundEnabled ? 'Sons On' : 'Muet'}</span>
         </button>
 
+        {onChangeTheme && (
+          <button
+            type="button"
+            onClick={() => onChangeTheme(theme === 'minimal' ? 'wood' : 'minimal')}
+            className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
+          >
+            <span>🎨</span>
+            <span>{theme === 'minimal' ? 'Minimal' : 'Bois'}</span>
+          </button>
+        )}
+
         <button
           type="button"
-          onClick={onQuit}
+          onClick={() => setShowResignModal(true)}
           className="py-2 px-3 rounded-xl text-xs font-semibold text-red-300 bg-red-950/40 hover:bg-red-900/50 border border-red-800/60 flex items-center justify-center gap-1.5 transition"
         >
           <Flag className="w-3.5 h-3.5 text-red-400" />
           <span>Abandonner</span>
         </button>
       </div>
+
+      <ResignConfirmModal
+        isOpen={showResignModal}
+        message="Êtes-vous sûr d'abandonner cette partie de Puissance 4 ? Votre mise sera perdue."
+        onContinuePlaying={() => setShowResignModal(false)}
+        onConfirmResign={() => {
+          setShowResignModal(false);
+          onQuit();
+        }}
+      />
     </div>
   );
 };

@@ -3,6 +3,7 @@ import { Chess, Square, PieceSymbol, Color } from 'chess.js';
 import { Flag, Handshake, AlertOctagon, RotateCcw, Clock, Shield, Volume2, VolumeX } from 'lucide-react';
 import { Opponent } from '../types';
 import { ChessEngineHelper } from '../services/chessEngine';
+import { ResignConfirmModal } from '../components/ResignConfirmModal';
 
 interface ChessGameProps {
   opponent: Opponent;
@@ -372,20 +373,24 @@ export const ChessGame: React.FC<ChessGameProps> = ({
     return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
   };
 
+  const [showResignModal, setShowResignModal] = useState<boolean>(false);
+  const [drawNotice, setDrawNotice] = useState<string | null>(null);
+
   const handleResign = () => {
-    if (confirm('Êtes-vous sûr d’abandonner cette partie d’échecs ? Votre mise sera perdue.')) {
-      onFinishGame('defeat', 'Abandon', 'Partie concédée par le joueur.');
-    }
+    setShowResignModal(true);
   };
 
   const handleOfferDraw = () => {
     // If board is fairly balanced, AI might accept
     const evalScore = ChessEngineHelper.evaluateBoard(chess);
     if (Math.abs(evalScore) < 5) {
-      alert(`${opponent.name} accepte votre proposition de match nul !`);
-      onFinishGame('draw', 'Accord mutuel', 'Nulle convenue d’un commun accord.');
+      setDrawNotice(`${opponent.name} accepte votre proposition de match nul !`);
+      setTimeout(() => {
+        onFinishGame('draw', 'Accord mutuel', 'Nulle convenue d’un commun accord.');
+      }, 1200);
     } else {
-      alert(`${opponent.name} refuse le match nul : "La position est encore trop tranchée !"`);
+      setDrawNotice(`${opponent.name} refuse le match nul : "La position est encore trop tranchée !"`);
+      setTimeout(() => setDrawNotice(null), 3000);
     }
   };
 
@@ -601,6 +606,22 @@ export const ChessGame: React.FC<ChessGameProps> = ({
           <span>Abandonner</span>
         </button>
       </div>
+
+      {drawNotice && (
+        <div className="mt-3 p-2.5 rounded-xl bg-cyan-950/80 border border-cyan-500/50 text-xs text-cyan-300 text-center font-medium animate-in fade-in">
+          {drawNotice}
+        </div>
+      )}
+
+      <ResignConfirmModal
+        isOpen={showResignModal}
+        message="Êtes-vous sûr d'abandonner cette partie d’échecs ? Votre mise sera perdue."
+        onContinuePlaying={() => setShowResignModal(false)}
+        onConfirmResign={() => {
+          setShowResignModal(false);
+          onFinishGame('defeat', 'Abandon', 'Partie concédée par le joueur.');
+        }}
+      />
     </div>
   );
 };

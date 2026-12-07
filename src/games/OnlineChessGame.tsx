@@ -3,7 +3,7 @@ import { Chess, Square, Color } from 'chess.js';
 import { doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp, deleteField } from 'firebase/firestore';
 import { db } from '../firebase';
 import { ChallengeInvite } from '../types';
-import { AlertOctagon, LogOut, Loader2, Check, Flag, Clock } from 'lucide-react';
+import { AlertOctagon, LogOut, Loader2, Check, Flag, Clock, Volume2, VolumeX } from 'lucide-react';
 import { ResignConfirmModal } from '../components/ResignConfirmModal';
 
 interface OnlineChessGameProps {
@@ -235,7 +235,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
     });
   }, [currentUserId]);
 
-  const soundEnabled = true;
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const playSound = useCallback((type: 'move' | 'capture' | 'check' | 'gameover') => {
     if (!soundEnabled) return;
     try {
@@ -662,39 +662,6 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {gameStatus !== 'finished' && (
-            <button
-              type="button"
-              onClick={() => setShowResignConfirm(true)}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-200 bg-red-950/60 hover:bg-red-900/70 border border-red-800/60 flex items-center gap-1 transition"
-            >
-              <Flag className="w-3.5 h-3.5 text-red-400" />
-              <span>Abandonner</span>
-            </button>
-          )}
-
-          {onChangeTheme && (
-            <button
-              type="button"
-              onClick={() => onChangeTheme(theme === 'minimal' ? 'wood' : 'minimal')}
-              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1 transition"
-              title="Changer le thème"
-            >
-              <span>🎨</span>
-              <span>{theme === 'minimal' ? 'Minimal' : 'Bois'}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={handleQuitGame}
-            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1 transition"
-          >
-            <LogOut className="w-3.5 h-3.5 text-slate-400" />
-            <span>Quitter</span>
-          </button>
-        </div>
       </div>
 
       {/* Error message banner if write failed */}
@@ -816,10 +783,54 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
         )}
       </div>
 
+      {/* Action Controls: Sound, Theme, Abandonner, Quitter */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+        <button
+          type="button"
+          onClick={() => setSoundEnabled((v) => !v)}
+          className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
+        >
+          {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-cyan-400" /> : <VolumeX className="w-3.5 h-3.5 text-slate-500" />}
+          <span>{soundEnabled ? 'Sons On' : 'Muet'}</span>
+        </button>
+
+        {onChangeTheme && (
+          <button
+            type="button"
+            onClick={() => onChangeTheme(theme === 'minimal' ? 'wood' : 'minimal')}
+            className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
+          >
+            <span>🎨</span>
+            <span>{theme === 'minimal' ? 'Minimal' : 'Bois'}</span>
+          </button>
+        )}
+
+        {gameStatus !== 'finished' && (
+          <button
+            type="button"
+            onClick={() => setShowResignConfirm(true)}
+            className="py-2 px-3 rounded-xl text-xs font-semibold text-red-300 bg-red-950/40 hover:bg-red-900/50 border border-red-800/60 flex items-center justify-center gap-1.5 transition"
+          >
+            <Flag className="w-3.5 h-3.5 text-red-400" />
+            <span>Abandonner</span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={handleQuitGame}
+          className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
+        >
+          <LogOut className="w-3.5 h-3.5 text-slate-400" />
+          <span>Quitter</span>
+        </button>
+      </div>
+
       {/* Resign Confirmation Modal */}
       <ResignConfirmModal
         isOpen={showResignConfirm}
         isSubmitting={isResigning}
+        message="Êtes-vous sûr d'abandonner cette partie d’échecs ? Votre mise sera perdue."
         onConfirmResign={handleConfirmResign}
         onContinuePlaying={() => {
           if (!isResigning) setShowResignConfirm(false);

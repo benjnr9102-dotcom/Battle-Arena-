@@ -3,7 +3,8 @@ import { Flag, Loader2, AlertCircle } from 'lucide-react';
 
 interface ResignConfirmModalProps {
   isOpen: boolean;
-  isSubmitting: boolean;
+  isSubmitting?: boolean;
+  message?: string;
   errorMessage?: string;
   onConfirmResign: () => void;
   onContinuePlaying: () => void;
@@ -11,7 +12,8 @@ interface ResignConfirmModalProps {
 
 export const ResignConfirmModal: React.FC<ResignConfirmModalProps> = ({
   isOpen,
-  isSubmitting,
+  isSubmitting = false,
+  message = "Êtes-vous sûr d'abandonner cette partie d’échecs ? Votre mise sera perdue.",
   errorMessage = '',
   onConfirmResign,
   onContinuePlaying,
@@ -25,9 +27,9 @@ export const ResignConfirmModal: React.FC<ResignConfirmModalProps> = ({
           <Flag className="w-6 h-6 text-red-400" />
         </div>
 
-        <h3 className="font-display font-bold text-base text-white mb-2">
-          Abandonner la partie ? Ton adversaire gagnera.
-        </h3>
+        <p className="text-sm text-white font-medium mb-5 leading-relaxed">
+          {message}
+        </p>
 
         {errorMessage && (
           <div className="mb-3 p-2.5 rounded-xl bg-red-950/60 border border-red-500/50 flex items-center gap-2 text-xs text-red-300 text-left">
@@ -36,14 +38,14 @@ export const ResignConfirmModal: React.FC<ResignConfirmModalProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-2.5 mt-4">
+        <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onContinuePlaying}
             className="w-full py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition disabled:opacity-40"
           >
-            Continuer à jouer
+            Annuler
           </button>
 
           <button

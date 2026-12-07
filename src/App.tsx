@@ -1261,6 +1261,8 @@ export default function App() {
               invite={activeOnlineChessInvite}
               currentUserId={currentUser.uid}
               currentUserPseudo={userProfile.username || 'Joueur'}
+              theme={userProfile.theme || 'wood'}
+              onChangeTheme={handleUpdateTheme}
               onQuitToLobby={() => {
                 setActiveOnlineChessInvite(null);
                 setOutgoingInvite(null);
@@ -1290,18 +1292,16 @@ export default function App() {
               onChangeTheme={handleUpdateTheme}
               onFinishGame={handleFinishGame}
               onQuit={() => {
-                if (confirm('Voulez-vous abandonner la partie ?')) {
-                  handleFinishGame('defeat', 'Abandon', 'Match concédé par le joueur.');
-                }
+                handleFinishGame('defeat', 'Abandon', 'Match concédé par le joueur.');
               }}
             />
           ) : activeGame.gameType === 'connect4' ? (
             <Connect4Game
+              theme={userProfile.theme || 'wood'}
+              onChangeTheme={handleUpdateTheme}
               onFinishGame={handleFinishGame}
               onQuit={() => {
-                if (confirm('Voulez-vous abandonner cet entraînement ?')) {
-                  handleFinishGame('defeat', 'Abandon', "Entraînement abandonné par le joueur.");
-                }
+                handleFinishGame('defeat', 'Abandon', "Entraînement abandonné par le joueur.");
               }}
             />
           ) : (
@@ -1342,7 +1342,7 @@ export default function App() {
                   setShowBannerResignConfirm(true);
                 }}
                 onClaimVictory={handleClaimVictoryFromBanner}
-                onOpenChallenge={(opp, gameType) => handleOpenChallenge(opp, gameType, 'local')}
+                onOpenChallenge={(opp, gameType) => handleOpenChallenge(opp, gameType, 'invite')}
                 onStartTraining={handleStartTraining}
                 onGoToLobby={() => setCurrentTab('lobby')}
               />
