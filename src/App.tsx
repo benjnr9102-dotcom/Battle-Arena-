@@ -1273,6 +1273,7 @@ export default function App() {
               currentUserId={currentUser.uid}
               currentUserPseudo={userProfile.username || 'Joueur'}
               theme={userProfile.theme || 'wood'}
+              onChangeTheme={handleUpdateTheme}
               onQuitToLobby={() => {
                 setActiveOnlineChessInvite(null);
                 setOutgoingInvite(null);
@@ -1286,6 +1287,7 @@ export default function App() {
               opponent={activeGame.opponent}
               stake={activeGame.stake}
               theme={userProfile.theme || 'wood'}
+              onChangeTheme={handleUpdateTheme}
               onFinishGame={handleFinishGame}
               onQuit={() => {
                 if (confirm('Voulez-vous abandonner la partie ?')) {
@@ -1395,7 +1397,7 @@ export default function App() {
       </main>
 
       {/* Bottom Navigation (Hidden during active match) */}
-      {!activeGame && (
+      {!activeGame && !activeOnlineChessInvite && (
         <BottomNav
           currentTab={currentTab}
           onSelectTab={(tab) => setCurrentTab(tab)}

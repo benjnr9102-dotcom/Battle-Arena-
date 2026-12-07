@@ -11,6 +11,7 @@ interface OnlineChessGameProps {
   currentUserId: string;
   currentUserPseudo: string;
   theme?: 'wood' | 'minimal';
+  onChangeTheme?: (theme: 'wood' | 'minimal') => void;
   onQuitToLobby: () => void;
 }
 
@@ -26,7 +27,7 @@ const getPieceColors = (theme: 'wood' | 'minimal' = 'wood', color: string) => {
   if (theme === 'minimal') {
     return {
       fill: color === 'w' ? '#ffffff' : '#0f172a',
-      stroke: color === 'w' ? '#0f172a' : '#94a3b8',
+      stroke: color === 'w' ? '#000000' : '#ffffff',
     };
   } else {
     return {
@@ -38,7 +39,7 @@ const getPieceColors = (theme: 'wood' | 'minimal' = 'wood', color: string) => {
 
 const getSquareStyle = (theme: 'wood' | 'minimal' = 'wood', isDark: boolean) => {
   if (theme === 'minimal') {
-    return isDark ? 'bg-[#1f2937]' : 'bg-[#f8fafc]';
+    return isDark ? 'bg-[#1e293b]' : 'bg-[#f8fafc]';
   } else {
     return isDark ? 'bg-[#8b5a2b]' : 'bg-[#f0d9b5]';
   }
@@ -46,9 +47,9 @@ const getSquareStyle = (theme: 'wood' | 'minimal' = 'wood', isDark: boolean) => 
 
 const getBoardContainerStyle = (theme: 'wood' | 'minimal' = 'wood') => {
   if (theme === 'minimal') {
-    return 'bg-[#1e293b] border-2 border-slate-700/80';
+    return 'bg-[#0b0f19] border-2 border-slate-600 shadow-xl';
   } else {
-    return 'bg-[#3d2314] border-2 border-[#5c351f]/80';
+    return 'bg-[#3d2314] border-2 border-[#5c351f]/80 shadow-2xl';
   }
 };
 
@@ -175,6 +176,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
   currentUserId,
   currentUserPseudo,
   theme = 'wood',
+  onChangeTheme,
   onQuitToLobby,
 }) => {
   const [chess] = useState<Chess>(() => new Chess());
@@ -669,6 +671,18 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
             >
               <Flag className="w-3.5 h-3.5 text-red-400" />
               <span>Abandonner</span>
+            </button>
+          )}
+
+          {onChangeTheme && (
+            <button
+              type="button"
+              onClick={() => onChangeTheme(theme === 'minimal' ? 'wood' : 'minimal')}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-1 transition"
+              title="Changer le thème"
+            >
+              <span>🎨</span>
+              <span>{theme === 'minimal' ? 'Minimal' : 'Bois'}</span>
             </button>
           )}
 
