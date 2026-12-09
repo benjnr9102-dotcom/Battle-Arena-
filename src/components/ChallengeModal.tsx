@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Swords, Zap, AlertTriangle, ShieldCheck, Loader2, LayoutGrid } from 'lucide-react';
+import { X, Swords, Zap, AlertTriangle, ShieldCheck, Loader2, LayoutGrid, Crown } from 'lucide-react';
 import { Opponent, GameType } from '../types';
 
 interface ChallengeModalProps {
@@ -11,7 +11,7 @@ interface ChallengeModalProps {
   isSubmitting?: boolean;
   errorMessage?: string;
   onCancel: () => void;
-  onConfirm: (opponent: Opponent, gameType: GameType, stake: number) => void;
+  onConfirm: (opponent: Opponent, gameType: GameType, stake: number, variant?: 8 | 10, theme?: 'wood' | 'minimal') => void;
 }
 
 const VALID_STAKES = [200, 500, 1000, 2000] as const;
@@ -29,6 +29,8 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
 }) => {
   const [selectedGame, setSelectedGame] = useState<GameType>(initialGameType);
   const [stake, setStake] = useState<number>(1000);
+  const [selectedVariant, setSelectedVariant] = useState<8 | 10>(8);
+  const [selectedTheme, setSelectedTheme] = useState<'wood' | 'minimal'>('wood');
 
   useEffect(() => {
     if (isOpen) {
@@ -39,6 +41,8 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
       } else {
         setStake(1000);
       }
+      setSelectedVariant(8);
+      setSelectedTheme('wood');
     }
   }, [isOpen, initialGameType, opponent]);
 
@@ -103,9 +107,6 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
             <p className="text-xs text-slate-400 truncate mt-0.5">
               {opponent.region} · {opponent.chessElo} ELO
             </p>
-            <p className="text-[11px] text-slate-400 italic line-clamp-1 mt-0.5">
-              "{opponent.bio}"
-            </p>
           </div>
         </div>
 
@@ -157,7 +158,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
               type="button"
               disabled={isSubmitting}
               onClick={() => setSelectedGame('connect4')}
-              className={`col-span-2 flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
+              className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
                 selectedGame === 'connect4'
                   ? 'bg-emerald-950/60 border-emerald-400 text-white shadow-[0_0_12px_rgba(16,185,129,0.2)]'
                   : 'bg-[#131b2e]/60 border-slate-700/60 text-slate-400 hover:text-slate-200'
@@ -168,11 +169,95 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
               </div>
               <div>
                 <div className="text-xs font-bold font-display">PUISSANCE 4</div>
-                <div className="text-[10px] text-slate-400">Grille 7×6 · Aligner 4 pions</div>
+                <div className="text-[10px] text-slate-400">Grille 7×6</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setSelectedGame('checkers')}
+              className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
+                selectedGame === 'checkers'
+                  ? 'bg-amber-950/60 border-amber-400 text-white shadow-[0_0_12px_rgba(245,158,11,0.2)]'
+                  : 'bg-[#131b2e]/60 border-slate-700/60 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <div className={`p-1.5 rounded-lg ${selectedGame === 'checkers' ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-800 text-slate-400'}`}>
+                <Crown className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-xs font-bold font-display">DAMES</div>
+                <div className="text-[10px] text-slate-400">Règles officielles</div>
               </div>
             </button>
           </div>
         </div>
+
+        {/* Checkers Variant & Theme Options */}
+        {selectedGame === 'checkers' && (
+          <div className="mb-4 bg-[#131b2e] border border-amber-500/30 rounded-xl p-3 space-y-2.5">
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Variante du plateau
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedVariant(8)}
+                  className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
+                    selectedVariant === 8
+                      ? 'bg-amber-600/40 border-amber-400 text-white'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  8×8 Classique
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedVariant(10)}
+                  className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
+                    selectedVariant === 10
+                      ? 'bg-amber-600/40 border-amber-400 text-white'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  10×10 International
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Thème visuel (🎨)
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTheme('wood')}
+                  className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
+                    selectedTheme === 'wood'
+                      ? 'bg-amber-600/40 border-amber-400 text-white'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  Bois
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTheme('minimal')}
+                  className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
+                    selectedTheme === 'minimal'
+                      ? 'bg-amber-600/40 border-amber-400 text-white'
+                      : 'bg-slate-900 border-slate-700 text-slate-400'
+                  }`}
+                >
+                  Minimal
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Stake Selector */}
         <div className="mb-4">
@@ -271,7 +356,7 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
           <button
             type="button"
             disabled={!hasEnoughTokens || isSubmitting}
-            onClick={() => onConfirm(opponent, selectedGame, stake)}
+            onClick={() => onConfirm(opponent, selectedGame, stake, selectedVariant, selectedTheme)}
             className="w-full py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition active:scale-98 flex items-center justify-center gap-1.5"
           >
             {isSubmitting ? (
@@ -288,4 +373,3 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
     </div>
   );
 };
-

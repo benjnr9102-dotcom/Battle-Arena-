@@ -7,6 +7,7 @@ import {
   Loader2,
   Info,
   LayoutGrid,
+  Crown,
 } from 'lucide-react';
 import { ChallengeInvite } from '../types';
 
@@ -50,7 +51,7 @@ export const IncomingInviteModal: React.FC<IncomingInviteModalProps> = ({
             onClick={onDismissNotice}
             className="w-full py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-white shadow-lg shadow-emerald-500/25 transition"
           >
-            {acceptedMessage?.includes('Échecs') ? 'Lancer la partie' : 'OK'}
+            Lancer la partie
           </button>
         </div>
       </div>
@@ -87,6 +88,8 @@ export const IncomingInviteModal: React.FC<IncomingInviteModalProps> = ({
       ? 'aux Échecs'
       : invite.game === 'connect4'
       ? 'à Puissance 4'
+      : invite.game === 'checkers'
+      ? `aux Dames (${invite.variant || 8}×${invite.variant || 8}, th. ${invite.theme === 'minimal' ? 'Minimal' : 'Bois'})`
       : 'à Tap Race';
 
   return (
@@ -101,6 +104,8 @@ export const IncomingInviteModal: React.FC<IncomingInviteModalProps> = ({
             <Swords className="w-7 h-7 text-cyan-400" />
           ) : invite.game === 'connect4' ? (
             <LayoutGrid className="w-7 h-7 text-emerald-400" />
+          ) : invite.game === 'checkers' ? (
+            <Crown className="w-7 h-7 text-amber-400" />
           ) : (
             <Zap className="w-7 h-7 text-amber-400" />
           )}

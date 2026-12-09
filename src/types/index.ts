@@ -1,4 +1,4 @@
-export type GameType = 'chess' | 'taprace' | 'connect4';
+export type GameType = 'chess' | 'taprace' | 'connect4' | 'checkers';
 
 export type MatchStatus = 'victory' | 'defeat' | 'draw' | 'cancelled';
 
@@ -72,6 +72,8 @@ export interface ActiveChallenge {
   opponent: Opponent;
   gameType: GameType;
   stake: number;
+  variant?: 8 | 10;
+  theme?: 'wood' | 'minimal';
 }
 
 export type ChallengeStatus = 'pending' | 'accepted' | 'declined' | 'cancelled';
@@ -85,6 +87,8 @@ export interface ChallengeInvite {
   fromPseudo: string;
   toPseudo: string;
   game: GameType;
+  variant?: 8 | 10;
+  theme?: 'wood' | 'minimal';
   stake: ChallengeStake;
   status: ChallengeStatus;
   createdAt?: any;
