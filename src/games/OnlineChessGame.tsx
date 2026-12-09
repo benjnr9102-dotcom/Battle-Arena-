@@ -686,7 +686,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
       </div>
 
       {/* The 8x8 Chessboard */}
-      <div className="aspect-square w-full bg-[#0a0f1d] border-2 border-slate-700/80 rounded-2xl overflow-hidden shadow-2xl p-1.5 mb-2 relative">
+      <div className={`aspect-square w-full ${getBoardContainerStyle(theme)} rounded-2xl overflow-hidden shadow-2xl p-1.5 mb-2 relative`}>
         <div className="grid grid-cols-8 grid-rows-8 w-full h-full rounded-xl overflow-hidden border border-slate-800">
           {ranks.map((rank, rIdx) =>
             files.map((file, fIdx) => {
@@ -703,7 +703,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
                   key={square}
                   onClick={() => handleSquareClick(square)}
                   className={`relative flex items-center justify-center cursor-pointer transition-colors ${
-                    isDark ? 'bg-[#1b253b]' : 'bg-[#2b3a58]'
+                    getSquareStyle(theme, isDark)
                   } ${isLastMove ? 'ring-2 ring-inset ring-cyan-400/60' : ''} ${
                     isSelected ? 'bg-cyan-600/60 ring-2 ring-cyan-300' : ''
                   } ${isKingInCheck ? 'bg-red-600/70 ring-4 ring-red-400 animate-pulse' : ''}`}
@@ -720,7 +720,7 @@ export const OnlineChessGame: React.FC<OnlineChessGameProps> = ({
 
                   {piece && (
                     <div className="w-[82%] h-[82%] relative z-0 pointer-events-none transition-transform hover:scale-105">
-                      {CHESS_PIECE_SVGS[piece.type]?.(piece.color)}
+                      {CHESS_PIECE_SVGS[piece.type]?.(piece.color, theme)}
                     </div>
                   )}
                 </div>
