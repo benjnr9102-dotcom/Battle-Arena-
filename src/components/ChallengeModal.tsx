@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Swords, Zap, AlertTriangle, ShieldCheck, Loader2, LayoutGrid, Crown } from 'lucide-react';
+import { X, Swords, AlertTriangle, ShieldCheck, Loader2, LayoutGrid, Crown } from 'lucide-react';
 import { Opponent, GameType } from '../types';
 
 interface ChallengeModalProps {
@@ -27,14 +27,14 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
   onCancel,
   onConfirm,
 }) => {
-  const [selectedGame, setSelectedGame] = useState<GameType>(initialGameType);
+  const [selectedGame, setSelectedGame] = useState<GameType>(initialGameType === 'taprace' ? 'chess' : initialGameType);
   const [stake, setStake] = useState<number>(1000);
   const [selectedVariant, setSelectedVariant] = useState<8 | 10>(8);
   const [selectedTheme, setSelectedTheme] = useState<'wood' | 'minimal'>('wood');
 
   useEffect(() => {
     if (isOpen) {
-      setSelectedGame(initialGameType);
+      setSelectedGame(initialGameType === 'taprace' ? 'chess' : initialGameType);
       const defaultCandidate = opponent?.defaultStake;
       if (defaultCandidate && (VALID_STAKES as readonly number[]).includes(defaultCandidate)) {
         setStake(defaultCandidate);
@@ -52,8 +52,14 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
   const platformFee = Math.round(totalPot * 0.15);
   const netWinning = totalPot - platformFee;
   const hasEnoughTokens = userTokens >= stake;
-
   const stakeOptions = VALID_STAKES;
+
+  const gameLabel =
+    selectedGame === 'chess'
+      ? 'Échecs'
+      : selectedGame === 'connect4'
+      ? 'Puissance 4'
+      : 'Dames';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 animate-in fade-in duration-150">
@@ -115,155 +121,122 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
           <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
             Discipline E-Sport
           </label>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => setSelectedGame('chess')}
-              className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
+              className={`flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl border transition-all ${
                 selectedGame === 'chess'
-                  ? 'bg-cyan-950/60 border-cyan-400 text-white shadow-[0_0_12px_rgba(0,229,255,0.2)]'
+                  ? 'bg-cyan-950/70 border-cyan-400 text-white shadow-[0_0_12px_rgba(0,229,255,0.2)]'
                   : 'bg-[#131b2e]/60 border-slate-700/60 text-slate-400 hover:text-slate-200'
               }`}
             >
-              <div className={`p-1.5 rounded-lg ${selectedGame === 'chess' ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-800 text-slate-400'}`}>
-                <Swords className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold font-display">ÉCHECS</div>
-                <div className="text-[10px] text-slate-400">Match officiel</div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => setSelectedGame('taprace')}
-              className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
-                selectedGame === 'taprace'
-                  ? 'bg-cyan-950/60 border-cyan-400 text-white shadow-[0_0_12px_rgba(0,229,255,0.2)]'
-                  : 'bg-[#131b2e]/60 border-slate-700/60 text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <div className={`p-1.5 rounded-lg ${selectedGame === 'taprace' ? 'bg-cyan-500/20 text-cyan-400' : 'bg-slate-800 text-slate-400'}`}>
-                <Zap className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold font-display">TAP RACE</div>
-                <div className="text-[10px] text-slate-400">15 secondes</div>
-              </div>
+              <Swords className="w-4 h-4 text-cyan-400" />
+              <span className="text-xs font-bold font-display">Échecs</span>
             </button>
 
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => setSelectedGame('connect4')}
-              className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
+              className={`flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl border transition-all ${
                 selectedGame === 'connect4'
-                  ? 'bg-emerald-950/60 border-emerald-400 text-white shadow-[0_0_12px_rgba(16,185,129,0.2)]'
+                  ? 'bg-emerald-950/70 border-emerald-400 text-white shadow-[0_0_12px_rgba(16,185,129,0.2)]'
                   : 'bg-[#131b2e]/60 border-slate-700/60 text-slate-400 hover:text-slate-200'
               }`}
             >
-              <div className={`p-1.5 rounded-lg ${selectedGame === 'connect4' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'}`}>
-                <LayoutGrid className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold font-display">PUISSANCE 4</div>
-                <div className="text-[10px] text-slate-400">Grille 7×6</div>
-              </div>
+              <LayoutGrid className="w-4 h-4 text-emerald-400" />
+              <span className="text-xs font-bold font-display">Puissance 4</span>
             </button>
 
             <button
               type="button"
               disabled={isSubmitting}
               onClick={() => setSelectedGame('checkers')}
-              className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all ${
+              className={`flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-xl border transition-all ${
                 selectedGame === 'checkers'
-                  ? 'bg-amber-950/60 border-amber-400 text-white shadow-[0_0_12px_rgba(245,158,11,0.2)]'
+                  ? 'bg-amber-950/70 border-amber-400 text-white shadow-[0_0_12px_rgba(245,158,11,0.2)]'
                   : 'bg-[#131b2e]/60 border-slate-700/60 text-slate-400 hover:text-slate-200'
               }`}
             >
-              <div className={`p-1.5 rounded-lg ${selectedGame === 'checkers' ? 'bg-amber-500/20 text-amber-400' : 'bg-slate-800 text-slate-400'}`}>
-                <Crown className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="text-xs font-bold font-display">DAMES</div>
-                <div className="text-[10px] text-slate-400">Règles officielles</div>
-              </div>
+              <Crown className="w-4 h-4 text-amber-400" />
+              <span className="text-xs font-bold font-display">Dames</span>
             </button>
           </div>
         </div>
 
-        {/* Checkers Variant & Theme Options */}
+        {/* 1. Variant Option (Checkers only) */}
         {selectedGame === 'checkers' && (
-          <div className="mb-4 bg-[#131b2e] border border-amber-500/30 rounded-xl p-3 space-y-2.5">
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Variante du plateau
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedVariant(8)}
-                  className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
-                    selectedVariant === 8
-                      ? 'bg-amber-600/40 border-amber-400 text-white'
-                      : 'bg-slate-900 border-slate-700 text-slate-400'
-                  }`}
-                >
-                  8×8 Classique
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedVariant(10)}
-                  className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
-                    selectedVariant === 10
-                      ? 'bg-amber-600/40 border-amber-400 text-white'
-                      : 'bg-slate-900 border-slate-700 text-slate-400'
-                  }`}
-                >
-                  10×10 International
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Thème visuel (🎨)
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedTheme('wood')}
-                  className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
-                    selectedTheme === 'wood'
-                      ? 'bg-amber-600/40 border-amber-400 text-white'
-                      : 'bg-slate-900 border-slate-700 text-slate-400'
-                  }`}
-                >
-                  Bois
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedTheme('minimal')}
-                  className={`py-1.5 px-2 rounded-lg text-xs font-bold border transition ${
-                    selectedTheme === 'minimal'
-                      ? 'bg-amber-600/40 border-amber-400 text-white'
-                      : 'bg-slate-900 border-slate-700 text-slate-400'
-                  }`}
-                >
-                  Minimal
-                </button>
-              </div>
+          <div className="mb-4 bg-[#131b2e] border border-amber-500/30 rounded-xl p-3 space-y-1.5">
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+              1. Variante du plateau (Dames)
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedVariant(8)}
+                className={`py-2 px-2 rounded-lg text-xs font-bold border transition ${
+                  selectedVariant === 8
+                    ? 'bg-amber-600/40 border-amber-400 text-white'
+                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                }`}
+              >
+                8×8 Classique
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedVariant(10)}
+                className={`py-2 px-2 rounded-lg text-xs font-bold border transition ${
+                  selectedVariant === 10
+                    ? 'bg-amber-600/40 border-amber-400 text-white'
+                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                }`}
+              >
+                10×10 International
+              </button>
             </div>
           </div>
         )}
 
-        {/* Stake Selector */}
+        {/* 2. Theme Option (Chess & Checkers) */}
+        {(selectedGame === 'chess' || selectedGame === 'checkers') && (
+          <div className="mb-4 bg-[#131b2e] border border-cyan-500/30 rounded-xl p-3 space-y-1.5">
+            <label className="block text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
+              2. Thème du plateau (🎨)
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedTheme('wood')}
+                className={`py-2 px-2 rounded-lg text-xs font-bold border transition ${
+                  selectedTheme === 'wood'
+                    ? 'bg-cyan-600/40 border-cyan-400 text-white'
+                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                }`}
+              >
+                Bois foncé & Crème
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedTheme('minimal')}
+                className={`py-2 px-2 rounded-lg text-xs font-bold border transition ${
+                  selectedTheme === 'minimal'
+                    ? 'bg-cyan-600/40 border-cyan-400 text-white'
+                    : 'bg-slate-900 border-slate-700 text-slate-400'
+                }`}
+              >
+                Minimaliste
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 3. Stake Selector */}
         <div className="mb-4">
           <div className="flex items-center justify-between mb-2">
             <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
-              Montant de la mise
+              3. Montant de la mise
             </label>
             <span className="text-xs text-slate-400">
               Solde : <strong className="text-white">{userTokens.toLocaleString('fr-FR')}</strong> jetons
@@ -287,27 +260,44 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
               </button>
             ))}
           </div>
+        </div>
 
-          {/* Financial Breakdown Table */}
-          <div className="bg-[#131b2e]/80 border border-slate-700/60 rounded-xl p-3 text-xs space-y-1.5">
+        {/* Recap Summary Block */}
+        <div className="mb-4 bg-[#131b2e]/90 border border-cyan-500/30 rounded-xl p-3 text-xs space-y-1.5">
+          <div className="font-display font-bold text-cyan-400 uppercase tracking-wider text-[10px] mb-1">
+            Récapitulatif du défi
+          </div>
+          <div className="flex justify-between text-slate-300">
+            <span>Jeu :</span>
+            <span className="font-semibold text-white">{gameLabel}</span>
+          </div>
+          {selectedGame === 'checkers' && (
             <div className="flex justify-between text-slate-300">
-              <span>Mise par joueur :</span>
-              <span className="font-semibold text-white">{stake.toLocaleString('fr-FR')} jetons</span>
+              <span>Variante :</span>
+              <span className="font-semibold text-amber-300">{selectedVariant}×{selectedVariant}</span>
             </div>
+          )}
+          {(selectedGame === 'chess' || selectedGame === 'checkers') && (
             <div className="flex justify-between text-slate-300">
-              <span>Cagnotte totale du duel :</span>
-              <span className="font-semibold text-white">{totalPot.toLocaleString('fr-FR')} jetons</span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Commission plateforme (15%) :</span>
-              <span className="text-amber-400/90 font-medium">-{platformFee.toLocaleString('fr-FR')} jetons</span>
-            </div>
-            <div className="pt-1.5 border-t border-slate-700/60 flex justify-between items-center text-sm">
-              <span className="font-bold text-white">Gain net vainqueur :</span>
-              <span className="font-display font-bold text-cyan-400 text-base">
-                +{netWinning.toLocaleString('fr-FR')} jetons
+              <span>Thème :</span>
+              <span className="font-semibold text-cyan-300">
+                {selectedTheme === 'wood' ? 'Bois foncé & Crème' : 'Minimaliste'}
               </span>
             </div>
+          )}
+          <div className="flex justify-between text-slate-300">
+            <span>Mise par joueur :</span>
+            <span className="font-semibold text-white">{stake.toLocaleString('fr-FR')} jetons</span>
+          </div>
+          <div className="flex justify-between text-slate-300">
+            <span>Cagnotte totale :</span>
+            <span className="font-semibold text-white">{totalPot.toLocaleString('fr-FR')} jetons</span>
+          </div>
+          <div className="pt-1 border-t border-slate-700/60 flex justify-between items-center text-sm">
+            <span className="font-bold text-white">Gain net vainqueur :</span>
+            <span className="font-display font-bold text-cyan-400 text-base">
+              +{netWinning.toLocaleString('fr-FR')} jetons
+            </span>
           </div>
         </div>
 
@@ -320,12 +310,6 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
               : "Règle de jeu : aucun jeton n'est prélevé avant votre confirmation."}
           </span>
         </div>
-
-        {isInviteMode && (
-          <div className="p-2 rounded-lg bg-cyan-950/60 border border-cyan-800/60 text-[10px] text-cyan-300 font-medium mb-4 text-center">
-            Duel amical : les jetons ne sont pas encore échangés en duel en ligne.
-          </div>
-        )}
 
         {/* Balance Warning */}
         {!hasEnoughTokens && (
@@ -351,21 +335,21 @@ export const ChallengeModal: React.FC<ChallengeModalProps> = ({
             onClick={onCancel}
             className="w-full py-2.5 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition disabled:opacity-40"
           >
-            ANNULER
+            Annuler
           </button>
           <button
             type="button"
             disabled={!hasEnoughTokens || isSubmitting}
-            onClick={() => onConfirm(opponent, selectedGame, stake, selectedVariant, selectedTheme)}
+            onClick={() => onConfirm(opponent, selectedGame, stake, selectedGame === 'checkers' ? selectedVariant : undefined, (selectedGame === 'chess' || selectedGame === 'checkers') ? selectedTheme : undefined)}
             className="w-full py-2.5 rounded-xl font-display font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/20 disabled:opacity-40 disabled:cursor-not-allowed transition active:scale-98 flex items-center justify-center gap-1.5"
           >
             {isSubmitting ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>ENVOI...</span>
+                <span>Envoi...</span>
               </>
             ) : (
-              <span>CONFIRMER LE DÉFI</span>
+              <span>Envoyer</span>
             )}
           </button>
         </div>

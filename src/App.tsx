@@ -54,8 +54,10 @@ import { ProfileView } from './views/ProfileView';
 import { ChessGame } from './games/ChessGame';
 import { TapRaceGame } from './games/TapRaceGame';
 import { Connect4Game } from './games/Connect4Game';
+import { CheckersGame } from './games/CheckersGame';
 import { OnlineChessGame } from './games/OnlineChessGame';
 import { OnlineConnect4Game } from './games/OnlineConnect4Game';
+import { OnlineCheckersGame } from './games/OnlineCheckersGame';
 
 import { StorageService } from './services/storage';
 import {
@@ -75,6 +77,7 @@ const VALID_STAKES = [200, 500, 1000, 2000] as const;
 function normalizeGameType(game: any): GameType {
   if (game === 'taprace') return 'taprace';
   if (game === 'connect4') return 'connect4';
+  if (game === 'checkers') return 'checkers';
   return 'chess';
 }
 
@@ -546,6 +549,7 @@ export default function App() {
 
         snapshot.forEach((docSnap) => {
           const data = docSnap.data();
+          if (data.game === 'taprace') return;
           const createdAtMs = getCreatedAtMs(data.createdAt);
 
           // Ignore invitations older than 2 minutes (120,000 ms)
@@ -560,6 +564,8 @@ export default function App() {
             fromPseudo: data.fromPseudo || 'Un joueur',
             toPseudo: data.toPseudo || 'Vous',
             game: normalizeGameType(data.game),
+            variant: data.variant === 10 ? 10 : data.variant === 8 ? 8 : undefined,
+            theme: data.theme === 'minimal' ? 'minimal' : data.theme === 'wood' ? 'wood' : undefined,
             stake: Number(data.stake) as ChallengeStake,
             status: 'pending',
             createdAt: data.createdAt,
@@ -724,13 +730,19 @@ export default function App() {
   };
 
   // Challenge Flow Step 2: Confirm either local match (Arena) or real duel invitation (Lobby)
-  const handleConfirmChallenge = async (opponent: Opponent, gameType: GameType, stake: number) => {
+  const handleConfirmChallenge = async (
+    opponent: Opponent,
+    gameType: GameType,
+    stake: number,
+    variant?: 8 | 10,
+    theme?: 'wood' | 'minimal'
+  ) => {
     if (!currentUser) return;
 
     // Lobby real player invitation mode (NO local game, NO token debit/credit)
     if (challengeTarget?.mode === 'invite') {
       if (isSubmittingInvite) return;
-      if ((gameType === 'chess' || gameType === 'connect4') && hasActiveChessMatch) {
+      if (hasActiveChessMatch) {
         setInviteSubmitError("Termine ta partie en cours avant d'en lancer une autre.");
         return;
       }
@@ -765,6 +777,8 @@ export default function App() {
           fromPseudo: userProfile.username || 'Joueur',
           toPseudo: opponent.name,
           game: validGame,
+          variant: variant || (validGame === 'checkers' ? 8 : undefined),
+          theme: theme || ((validGame === 'chess' || validGame === 'checkers') ? 'wood' : undefined),
           stake: validStake,
           status: 'pending',
           createdAt: serverTimestamp(),
@@ -978,7 +992,7 @@ export default function App() {
     }
   };
 
-  const handleStartTraining = (gameType: GameType) => {
+  const handleStartTraining = (gameType: GameType, variant?: 8 | 10) => {
     const computerOpponent: Opponent = {
       id: 'computer_bot',
       name: 'Ordinateur',
@@ -992,7 +1006,7 @@ export default function App() {
       bio: 'Intelligence Artificielle',
       region: 'Entraînement',
     };
-    setActiveGame({ opponent: computerOpponent, gameType, stake: 0 });
+    setActiveGame({ opponent: computerOpponent, gameType, stake: 0, variant: variant || 8 } as any);
   };
 
   // Challenge Flow Step 3: Game Ends -> Process tokens & commission in Firestore -> Show Results
@@ -1269,6 +1283,19 @@ export default function App() {
                 setCurrentTab('lobby');
               }}
             />
+          ) : activeOnlineChessInvite.game === 'checkers' ? (
+            <OnlineCheckersGame
+              invite={activeOnlineChessInvite}
+              currentUserId={currentUser.uid}
+              currentUserPseudo={userProfile.username || 'Joueur'}
+              theme={userProfile.theme || 'wood'}
+              onChangeTheme={handleUpdateTheme}
+              onQuitToLobby={() => {
+                setActiveOnlineChessInvite(null);
+                setOutgoingInvite(null);
+                setCurrentTab('lobby');
+              }}
+            />
           ) : (
             <OnlineChessGame
               invite={activeOnlineChessInvite}
@@ -1297,6 +1324,16 @@ export default function App() {
             />
           ) : activeGame.gameType === 'connect4' ? (
             <Connect4Game
+              theme={userProfile.theme || 'wood'}
+              onChangeTheme={handleUpdateTheme}
+              onFinishGame={handleFinishGame}
+              onQuit={() => {
+                handleFinishGame('defeat', 'Abandon', "Entraînement abandonné par le joueur.");
+              }}
+            />
+          ) : activeGame.gameType === 'checkers' ? (
+            <CheckersGame
+              variant={(activeGame as any).variant || 8}
               theme={userProfile.theme || 'wood'}
               onChangeTheme={handleUpdateTheme}
               onFinishGame={handleFinishGame}

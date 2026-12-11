@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Swords, Zap, Users, Shield, ArrowRight, Flame, Award, UserCheck, LayoutGrid, Crown } from 'lucide-react';
 import { Opponent, GameType, UserProfile } from '../types';
 import { ResumableMatchBanner } from '../components/ResumableMatchBanner';
@@ -14,7 +14,7 @@ interface ArenaViewProps {
   onResignActiveMatch?: () => void;
   onClaimVictory?: () => void;
   onOpenChallenge: (opponent: Opponent, gameType: GameType) => void;
-  onStartTraining: (gameType: GameType) => void;
+  onStartTraining: (gameType: GameType, variant?: 8 | 10) => void;
   onGoToLobby: () => void;
 }
 
@@ -32,6 +32,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
   onStartTraining,
   onGoToLobby,
 }) => {
+  const [showCheckersVariantModal, setShowCheckersVariantModal] = useState<boolean>(false);
   // Real registered opponents
   const quickOpponents = opponents.slice(0, 3);
 
@@ -109,7 +110,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
             <Flame className="w-4 h-4 text-cyan-400" />
             Disciplines de combat
           </h3>
-          <span className="text-[11px] text-slate-400">4 jeux officiels</span>
+          <span className="text-[11px] text-slate-400">3 jeux officiels</span>
         </div>
 
         <div className="space-y-3">
@@ -157,49 +158,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
             </div>
           </div>
 
-          {/* GAME 2: TAP RACE */}
-          <div className="rounded-2xl bg-gradient-to-br from-[#121b30] to-[#0c1424] border border-slate-700/80 hover:border-cyan-500/50 transition-all p-4 shadow-lg group">
-            <div className="flex items-start justify-between gap-3 mb-2.5">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center shadow-lg shadow-amber-500/20 ring-1 ring-amber-300/30">
-                  <Zap className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-display font-bold text-lg text-white">
-                      TAP RACE
-                    </h4>
-                    <span className="text-[10px] font-semibold text-amber-300 px-1.5 py-0.2 bg-amber-950/70 border border-amber-800 rounded">
-                      15 SECONDES
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    Vitesse pure · Réflexes · Décompte officiel
-                  </p>
-                </div>
-              </div>
-            </div>
 
-            <p className="text-xs text-slate-300 mb-3 leading-relaxed">
-              Affronte l'ordinateur sur un bouton tactile ultra-réactif pendant 15 secondes.
-            </p>
-
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
-              <button
-                onClick={() => onStartTraining('taprace')}
-                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-amber-500 to-red-600 hover:from-amber-400 hover:to-red-500 shadow-md shadow-amber-500/20 transition active:scale-95"
-              >
-                <span>S'entraîner</span>
-              </button>
-              <button
-                onClick={onGoToLobby}
-                className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-amber-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95"
-              >
-                <span>Défier un joueur</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
 
           {/* GAME 3: PUISSANCE 4 */}
           <div className="rounded-2xl bg-gradient-to-br from-[#121b30] to-[#0c1424] border border-slate-700/80 hover:border-cyan-500/50 transition-all p-4 shadow-lg group">
@@ -274,7 +233,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
               <button
-                onClick={() => onStartTraining('checkers')}
+                onClick={() => setShowCheckersVariantModal(true)}
                 className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 shadow-md shadow-amber-600/20 transition active:scale-95"
               >
                 <span>S'entraîner</span>
@@ -290,6 +249,49 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Checkers Variant Choice Modal for Training */}
+      {showCheckersVariantModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-sm bg-[#0d1322] border border-amber-500/40 rounded-2xl p-5 shadow-2xl text-center">
+            <h3 className="font-display font-bold text-lg text-white mb-2">
+              CHOISIR LA VARIANTE DES DAMES
+            </h3>
+            <p className="text-xs text-slate-400 mb-4">
+              Sélectionne le format du plateau pour l'entraînement contre l'ordinateur :
+            </p>
+            <div className="grid grid-cols-2 gap-2.5 mb-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCheckersVariantModal(false);
+                  onStartTraining('checkers', 8);
+                }}
+                className="py-3 px-3 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-500 transition shadow-md"
+              >
+                8×8 Classique
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCheckersVariantModal(false);
+                  onStartTraining('checkers', 10);
+                }}
+                className="py-3 px-3 rounded-xl text-xs font-bold text-white bg-amber-700 hover:bg-amber-600 transition shadow-md"
+              >
+                10×10 International
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowCheckersVariantModal(false)}
+              className="w-full py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"
+            >
+              Annuler
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Real Players in Lobby Carousel */}
       <div>

@@ -3,11 +3,11 @@ import {
   Swords,
   Zap,
   CheckCircle2,
-  AlertCircle,
-  Loader2,
   Info,
+  Loader2,
   LayoutGrid,
   Crown,
+  AlertCircle,
 } from 'lucide-react';
 import { ChallengeInvite } from '../types';
 
@@ -83,14 +83,20 @@ export const IncomingInviteModal: React.FC<IncomingInviteModalProps> = ({
 
   if (!invite) return null;
 
-  const gamePhrase =
+  const gameName =
     invite.game === 'chess'
       ? 'aux Échecs'
       : invite.game === 'connect4'
       ? 'à Puissance 4'
       : invite.game === 'checkers'
-      ? `aux Dames (${invite.variant || 8}×${invite.variant || 8}, th. ${invite.theme === 'minimal' ? 'Minimal' : 'Bois'})`
+      ? 'aux Dames'
       : 'à Tap Race';
+
+  const starterPseudo =
+    invite.game === 'connect4' ? invite.toPseudo : invite.fromPseudo;
+
+  const themeName =
+    invite.theme === 'minimal' ? 'Minimaliste' : invite.theme === 'wood' ? 'Bois foncé & Crème' : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 animate-in fade-in duration-150">
@@ -111,12 +117,33 @@ export const IncomingInviteModal: React.FC<IncomingInviteModalProps> = ({
           )}
         </div>
 
-        <h3 className="font-display font-bold text-base text-white leading-snug mb-2">
-          {invite.fromPseudo} te défie {gamePhrase}, mise :{' '}
-          <span className="text-amber-300">
-            {invite.stake.toLocaleString('fr-FR')} jetons
-          </span>
+        <h3 className="font-display font-bold text-base text-white leading-snug mb-3">
+          {invite.fromPseudo} te défie {gameName} !
         </h3>
+
+        {/* Invite details recap */}
+        <div className="bg-[#131b2e] border border-slate-700/60 rounded-xl p-3 text-xs text-left space-y-1.5 mb-4">
+          {invite.game === 'checkers' && invite.variant && (
+            <div className="flex justify-between text-slate-300">
+              <span>Variante :</span>
+              <span className="font-semibold text-amber-300">{invite.variant}×{invite.variant}</span>
+            </div>
+          )}
+          {themeName && (
+            <div className="flex justify-between text-slate-300">
+              <span>Thème proposé :</span>
+              <span className="font-semibold text-cyan-300">{themeName}</span>
+            </div>
+          )}
+          <div className="flex justify-between text-slate-300">
+            <span>Mise :</span>
+            <span className="font-semibold text-amber-300">{invite.stake.toLocaleString('fr-FR')} jetons</span>
+          </div>
+          <div className="flex justify-between text-slate-300">
+            <span>Qui commence :</span>
+            <span className="font-semibold text-white">{starterPseudo}</span>
+          </div>
+        </div>
 
         <p className="text-[11px] text-slate-400 mb-1">
           Aucun jeton n'est prélevé à cette étape.

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
 import { db } from '../firebase';
-import { Search, Swords, Zap, Users, Loader2, Award, AlertCircle, LayoutGrid } from 'lucide-react';
+import { Search, Swords, Users, Loader2, Award, AlertCircle, LayoutGrid, Crown } from 'lucide-react';
 import { Opponent, GameType, FirestoreUser } from '../types';
 import { ResumableMatchBanner } from '../components/ResumableMatchBanner';
 
@@ -268,11 +268,18 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
                   <button
                     type="button"
                     disabled={hasPendingInvite}
-                    onClick={() => onOpenChallenge(opp, 'taprace')}
-                    className="py-2 px-3 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 shadow-md shadow-blue-900/30 flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
+                    onClick={() => {
+                      if (hasActiveChessMatch) {
+                        setChessBlockedNotice("Termine ta partie en cours avant d'en lancer une autre.");
+                        return;
+                      }
+                      setChessBlockedNotice('');
+                      onOpenChallenge(opp, 'checkers');
+                    }}
+                    className="py-2 px-3 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 shadow-md shadow-amber-900/30 flex items-center justify-center gap-1.5 transition active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
                   >
-                    <Zap className="w-3.5 h-3.5 text-white" />
-                    <span>Défier Tap Race</span>
+                    <Crown className="w-3.5 h-3.5 text-amber-300" />
+                    <span>Défier Dames</span>
                   </button>
 
                   <button
