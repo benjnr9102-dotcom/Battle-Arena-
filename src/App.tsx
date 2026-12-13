@@ -478,7 +478,7 @@ export default function App() {
           if (prev.status === nextStatus) return prev;
           if (nextStatus === 'accepted' && prev.game === 'chess') {
             setActiveOnlineChessInvite(prev);
-          } else if (nextStatus === 'accepted' && prev.game === 'connect4') {
+          } else if (nextStatus === 'accepted' && (prev.game === 'connect4' || prev.game === 'checkers')) {
             setActiveOnlineChessInvite(prev);
             return null;
           }
@@ -653,7 +653,7 @@ export default function App() {
           activeIncomingInviteRef.current = null;
           setActiveIncomingInvite(null);
           setIncomingError('');
-          if (acceptedInv && (acceptedInv.game === 'chess' || acceptedInv.game === 'connect4')) {
+          if (acceptedInv && (acceptedInv.game === 'chess' || acceptedInv.game === 'connect4' || acceptedInv.game === 'checkers')) {
             setActiveOnlineChessInvite(acceptedInv);
           } else {
             setIncomingAcceptedMsg('Défi accepté ! Le duel en ligne arrive bientôt.');

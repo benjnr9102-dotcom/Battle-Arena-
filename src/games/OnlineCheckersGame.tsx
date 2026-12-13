@@ -197,7 +197,7 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
   // Initialization & Snapshot
   useEffect(() => {
     let isMounted = true;
-    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    let createTimer: ReturnType<typeof setTimeout> | null = null;
     const matchRef = doc(db, 'matches', invite.id);
 
     const buildInitialData = () => ({
@@ -218,48 +218,88 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
       lastMoveAt: serverTimestamp(),
     });
 
-    getDoc(matchRef)
-      .then((snap) => {
+    const isInviter = currentUserId === invite.fromUid;
+
+    const initMatch = async () => {
+      try {
+        const snap = await getDoc(matchRef);
         if (!isMounted) return;
+
         if (snap.exists()) {
           applyMatchData(snap.data());
           setIsReady(true);
-        } else {
-          setLoadingText('Création de la partie...');
-          setDoc(matchRef, buildInitialData())
-            .then(() => {
-              if (!isMounted) return;
+          markActiveMatch();
+        } else if (isInviter) {
+          setLoadingText('Préparation de la partie...');
+          try {
+            await setDoc(matchRef, buildInitialData());
+            if (!isMounted) return;
+            setIsReady(true);
+            markActiveMatch();
+          } catch (err) {
+            console.error('Erreur création match checkers:', err);
+            if (!isMounted) return;
+            const retrySnap = await getDoc(matchRef);
+            if (!isMounted) return;
+            if (retrySnap.exists()) {
+              applyMatchData(retrySnap.data());
               setIsReady(true);
-            })
-            .catch((err) => {
-              console.error('Erreur création match checkers:', err);
+              markActiveMatch();
+            } else {
+              setErrorMessage("La partie n'a pas pu démarrer, réessaie");
+              setIsReady(true);
+            }
+          }
+        } else {
+          setLoadingText('Préparation de la partie...');
+          createTimer = setTimeout(async () => {
+            if (!isMounted) return;
+            try {
+              const checkSnap = await getDoc(matchRef);
               if (!isMounted) return;
-              getDoc(matchRef).then((retrySnap) => {
-                if (retrySnap.exists()) {
-                  applyMatchData(retrySnap.data());
+              if (checkSnap.exists()) {
+                applyMatchData(checkSnap.data());
+                setIsReady(true);
+                markActiveMatch();
+              } else {
+                await setDoc(matchRef, buildInitialData()).catch(() => {});
+                if (!isMounted) return;
+                const finalSnap = await getDoc(matchRef);
+                if (finalSnap.exists()) {
+                  applyMatchData(finalSnap.data());
                   setIsReady(true);
+                  markActiveMatch();
                 } else {
-                  setErrorMessage("Impossible d'initialiser la partie.");
+                  setErrorMessage("La partie n'a pas pu démarrer, réessaie");
                   setIsReady(true);
                 }
-              });
-            });
+              }
+            } catch (e) {
+              if (!isMounted) return;
+              setErrorMessage("La partie n'a pas pu démarrer, réessaie");
+              setIsReady(true);
+            }
+          }, 5000);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         console.error('Erreur getDoc match checkers:', err);
         if (!isMounted) return;
-        fallbackTimer = setTimeout(() => {
-          if (isMounted) setIsReady(true);
-        }, 1500);
-      });
+        setErrorMessage("La partie n'a pas pu démarrer, réessaie");
+        setIsReady(true);
+      }
+    };
+
+    initMatch();
 
     const unsubscribe = onSnapshot(
       matchRef,
       (docSnap) => {
         if (!isMounted) return;
         if (docSnap.exists()) {
+          if (createTimer) clearTimeout(createTimer);
           applyMatchData(docSnap.data());
+          setIsReady(true);
+          markActiveMatch();
         }
       },
       (err) => {
@@ -270,9 +310,9 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
     return () => {
       isMounted = false;
       unsubscribe();
-      if (fallbackTimer) clearTimeout(fallbackTimer);
+      if (createTimer) clearTimeout(createTimer);
     };
-  }, [invite, variant, applyMatchData]);
+  }, [invite, variant, currentUserId, applyMatchData, markActiveMatch]);
 
   // Turn timeout check (120s)
   useEffect(() => {
@@ -400,15 +440,24 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
     onQuitToLobby();
   };
 
-  if (!isReady) {
+  if (!isReady || errorMessage) {
     return (
       <div className="min-h-screen bg-[#090d16] flex flex-col items-center justify-center p-4 text-slate-100">
         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/30 mb-3 animate-pulse">
-          <Loader2 className="w-7 h-7 text-white animate-spin" />
+          {errorMessage ? <AlertOctagon className="w-7 h-7 text-red-400" /> : <Loader2 className="w-7 h-7 text-white animate-spin" />}
         </div>
-        <p className="font-display font-bold text-sm text-cyan-400">
-          {loadingText}
+        <p className={`font-display font-bold text-sm ${errorMessage ? 'text-red-300' : 'text-cyan-400'} mb-4 text-center`}>
+          {errorMessage || loadingText}
         </p>
+        {errorMessage && (
+          <button
+            type="button"
+            onClick={onQuitToLobby}
+            className="py-2.5 px-6 rounded-xl font-display font-bold text-xs uppercase tracking-wider bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition"
+          >
+            Retour au lobby
+          </button>
+        )}
       </div>
     );
   }
