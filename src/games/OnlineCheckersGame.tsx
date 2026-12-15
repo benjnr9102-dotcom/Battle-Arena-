@@ -222,67 +222,57 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
 
     const initMatch = async () => {
       try {
-        const snap = await getDoc(matchRef);
-        if (!isMounted) return;
-
-        if (snap.exists()) {
-          applyMatchData(snap.data());
-          setIsReady(true);
-          markActiveMatch();
-        } else if (isInviter) {
-          setLoadingText('Préparation de la partie...');
+        if (isInviter) {
+          setLoadingText('Création de la partie...');
           try {
             await setDoc(matchRef, buildInitialData());
-            if (!isMounted) return;
-            setIsReady(true);
-            markActiveMatch();
           } catch (err) {
-            console.error('Erreur création match checkers:', err);
-            if (!isMounted) return;
-            const retrySnap = await getDoc(matchRef);
-            if (!isMounted) return;
-            if (retrySnap.exists()) {
-              applyMatchData(retrySnap.data());
-              setIsReady(true);
-              markActiveMatch();
-            } else {
-              setErrorMessage("La partie n'a pas pu démarrer, réessaie");
-              setIsReady(true);
+            const snap = await getDoc(matchRef);
+            if (!snap.exists()) {
+              throw err;
             }
           }
         } else {
           setLoadingText('Préparation de la partie...');
-          createTimer = setTimeout(async () => {
-            if (!isMounted) return;
-            try {
-              const checkSnap = await getDoc(matchRef);
-              if (!isMounted) return;
-              if (checkSnap.exists()) {
-                applyMatchData(checkSnap.data());
-                setIsReady(true);
-                markActiveMatch();
-              } else {
-                await setDoc(matchRef, buildInitialData()).catch(() => {});
-                if (!isMounted) return;
-                const finalSnap = await getDoc(matchRef);
-                if (finalSnap.exists()) {
-                  applyMatchData(finalSnap.data());
-                  setIsReady(true);
-                  markActiveMatch();
-                } else {
-                  setErrorMessage("La partie n'a pas pu démarrer, réessaie");
-                  setIsReady(true);
-                }
+          await new Promise<void>((resolve) => {
+            const startTime = Date.now();
+            const checkInterval = setInterval(async () => {
+              const snap = await getDoc(matchRef);
+              if (snap.exists() || Date.now() - startTime > 5000) {
+                clearInterval(checkInterval);
+                resolve();
               }
-            } catch (e) {
-              if (!isMounted) return;
-              setErrorMessage("La partie n'a pas pu démarrer, réessaie");
-              setIsReady(true);
+            }, 500);
+          });
+
+          const snap = await getDoc(matchRef);
+          if (!snap.exists()) {
+            try {
+              await setDoc(matchRef, buildInitialData());
+            } catch (err) {
+              // Ignore if already created by other player
             }
-          }, 5000);
+          }
+        }
+
+        if (!isMounted) return;
+
+        // Write activeMatchId on users/{currentUserId}
+        await updateDoc(doc(db, 'users', currentUserId), {
+          activeMatchId: invite.id,
+        }).catch(() => {});
+
+        const finalSnap = await getDoc(matchRef);
+        if (!isMounted) return;
+        if (finalSnap.exists()) {
+          applyMatchData(finalSnap.data());
+          setIsReady(true);
+        } else {
+          setErrorMessage("La partie n'a pas pu démarrer, réessaie");
+          setIsReady(true);
         }
       } catch (err) {
-        console.error('Erreur getDoc match checkers:', err);
+        console.error('Erreur initialisation match checkers:', err);
         if (!isMounted) return;
         setErrorMessage("La partie n'a pas pu démarrer, réessaie");
         setIsReady(true);
