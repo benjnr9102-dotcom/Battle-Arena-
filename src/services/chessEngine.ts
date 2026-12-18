@@ -50,9 +50,11 @@ export class ChessEngineHelper {
 
   // Get AI move based on difficulty / ELO
   // koffi: 1720 (strong), marie: 1540 (tactical), boss: 1890 (aggressive)
-  static getBestMove(chess: Chess, eloRating: number = 1600): Move | null {
+  static getBestMove(chess: Chess, eloRating: number = 1600, level: number = 5): Move | null {
     const legalMoves = chess.moves({ verbose: true });
     if (legalMoves.length === 0) return null;
+
+    const probability = Math.min(1.0, Math.max(0.1, level * 0.1));
 
     // Check for direct checkmate
     for (const move of legalMoves) {
@@ -86,6 +88,12 @@ export class ChessEngineHelper {
 
     // Sort descending (AI is Black, aiming for higher score)
     scoredMoves.sort((a, b) => b.score - a.score);
+
+    // If random chance dictates random move (1 - probability)
+    if (Math.random() > probability) {
+      const randomIndex = Math.floor(Math.random() * legalMoves.length);
+      return legalMoves[randomIndex];
+    }
 
     // Pick top move or occasionally second best for human-like realism
     const pickIndex = Math.random() < 0.85 ? 0 : Math.min(1, scoredMoves.length - 1);

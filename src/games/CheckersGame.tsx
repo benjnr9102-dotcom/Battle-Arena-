@@ -12,6 +12,7 @@ import { ResignConfirmModal } from '../components/ResignConfirmModal';
 
 interface CheckersGameProps {
   variant?: 8 | 10;
+  level?: number;
   theme?: 'wood' | 'minimal';
   onChangeTheme?: (theme: 'wood' | 'minimal') => void;
   onFinishGame: (result: 'victory' | 'defeat' | 'draw', scoreDetail?: string, notes?: string) => void;
@@ -20,6 +21,7 @@ interface CheckersGameProps {
 
 export const CheckersGame: React.FC<CheckersGameProps> = ({
   variant = 8,
+  level = 5,
   theme = 'wood',
   onChangeTheme,
   onFinishGame,
@@ -35,6 +37,15 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
   const [isGameOver, setIsGameOver] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [showResignModal, setShowResignModal] = useState<boolean>(false);
+
+  const [hintsRemaining, setHintsRemaining] = useState<number>(3);
+  const [undosRemaining, setUndosRemaining] = useState<number>(3);
+  const [hintMessage, setHintMessage] = useState<string | null>(null);
+  const [stateHistory, setStateHistory] = useState<
+    { board: string; turn: CheckersColor; moveCount: number; lastMove: { from: number; to: number } | null }[]
+  >([
+    { board: getCheckersStartingBoard(variant), turn: 'w', moveCount: 0, lastMove: null }
+  ]);
 
   const aiTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finishTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -107,7 +118,7 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
     if (turn === 'b' && !isGameOver) {
       setIsAiThinking(true);
       aiTimeoutRef.current = setTimeout(() => {
-        const aiMove = chooseCheckersAiMove(board, variant, 'b');
+        const aiMove = chooseCheckersAiMove(board, variant, 'b', level);
         setIsAiThinking(false);
         if (!aiMove) {
           setIsGameOver(true);
@@ -119,14 +130,47 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
         }
 
         const { nextBoard } = executeMove(board, variant, aiMove);
+        const newLastMove = { from: aiMove.from, to: aiMove.to };
+        const nextMoveCount = moveCount + 1;
         setBoard(nextBoard);
-        setLastMove({ from: aiMove.from, to: aiMove.to });
-        setMoveCount((m) => m + 1);
+        setLastMove(newLastMove);
+        setMoveCount(nextMoveCount);
         setTurn('w');
+        setStateHistory((prev) => [
+          ...prev,
+          { board: nextBoard, turn: 'w', moveCount: nextMoveCount, lastMove: newLastMove },
+        ]);
         playSound(aiMove.isJump ? 'capture' : 'move');
       }, 600);
     }
-  }, [board, turn, variant, isGameOver, playSound, onFinishGame]);
+  }, [board, turn, variant, level, isGameOver, playSound, onFinishGame, moveCount]);
+
+  const handleGetHint = () => {
+    if (hintsRemaining <= 0 || turn !== 'w' || isGameOver || isAiThinking) return;
+    const bestMove = chooseCheckersAiMove(board, variant, 'w', 10);
+    if (bestMove) {
+      setHintMessage(`💡 Conseil : Jouer de la case ${bestMove.from + 1} vers ${bestMove.to + 1}`);
+      setHintsRemaining((r) => r - 1);
+    }
+  };
+
+  const handleUndo = () => {
+    if (undosRemaining <= 0 || stateHistory.length < 2 || isAiThinking || isGameOver) return;
+    const newHistory = [...stateHistory];
+    newHistory.pop(); // pop current/AI state
+    const targetState = newHistory.pop(); // pop player move state
+    if (targetState) {
+      setBoard(targetState.board);
+      setTurn(targetState.turn);
+      setMoveCount(targetState.moveCount);
+      setLastMove(targetState.lastMove);
+      setSelectedSquare(null);
+      setLegalMoves([]);
+      setHintMessage(null);
+      setStateHistory([...newHistory, targetState]);
+      setUndosRemaining((r) => r - 1);
+    }
+  };
 
   const handleSquareClick = (index: number) => {
     if (isGameOver || isAiThinking || turn !== 'w') return;
@@ -145,12 +189,19 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
       const matchingMove = legalMoves.find((m) => m.to === index);
       if (matchingMove) {
         const { nextBoard } = executeMove(board, variant, matchingMove);
+        const newLastMove = { from: matchingMove.from, to: matchingMove.to };
+        const nextMoveCount = moveCount + 1;
         setBoard(nextBoard);
-        setLastMove({ from: matchingMove.from, to: matchingMove.to });
-        setMoveCount((m) => m + 1);
+        setLastMove(newLastMove);
+        setMoveCount(nextMoveCount);
         setTurn('b');
         setSelectedSquare(null);
         setLegalMoves([]);
+        setHintMessage(null);
+        setStateHistory((prev) => [
+          ...prev,
+          { board: nextBoard, turn: 'b', moveCount: nextMoveCount, lastMove: newLastMove },
+        ]);
         playSound(matchingMove.isJump ? 'capture' : 'move');
       } else {
         setSelectedSquare(null);
@@ -296,8 +347,35 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
         </div>
       </div>
 
-      {/* Action Controls: Sound, Theme, Abandonner */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      {hintMessage && (
+        <div className="mb-2.5 p-2.5 rounded-xl bg-amber-950/80 border border-amber-500/50 text-xs text-amber-200 text-center font-medium flex items-center justify-between">
+          <span>{hintMessage}</span>
+          <button onClick={() => setHintMessage(null)} className="text-amber-400 hover:text-white text-xs px-1.5">✕</button>
+        </div>
+      )}
+
+      {/* Action Controls: Hint, Undo, Sound, Theme, Abandon */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
+        <button
+          type="button"
+          onClick={handleGetHint}
+          disabled={hintsRemaining <= 0 || turn !== 'w' || isGameOver}
+          className="py-2 px-3 rounded-xl text-xs font-semibold text-amber-300 bg-amber-950/40 hover:bg-amber-900/50 border border-amber-800/60 flex items-center justify-center gap-1.5 transition disabled:opacity-40"
+        >
+          <span>💡</span>
+          <span>Conseil ({hintsRemaining})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleUndo}
+          disabled={undosRemaining <= 0 || stateHistory.length < 2 || isGameOver}
+          className="py-2 px-3 rounded-xl text-xs font-semibold text-cyan-300 bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-800/60 flex items-center justify-center gap-1.5 transition disabled:opacity-40"
+        >
+          <span>↶</span>
+          <span>Retour ({undosRemaining})</span>
+        </button>
+
         <button
           type="button"
           onClick={() => setSoundEnabled((v) => !v)}
@@ -310,7 +388,9 @@ export const CheckersGame: React.FC<CheckersGameProps> = ({
           )}
           <span>{soundEnabled ? 'Sons On' : 'Muet'}</span>
         </button>
+      </div>
 
+      <div className="grid grid-cols-2 gap-2">
         {onChangeTheme && (
           <button
             type="button"

@@ -14,7 +14,7 @@ interface ArenaViewProps {
   onResignActiveMatch?: () => void;
   onClaimVictory?: () => void;
   onOpenChallenge: (opponent: Opponent, gameType: GameType) => void;
-  onStartTraining: (gameType: GameType, variant?: 8 | 10) => void;
+  onStartTraining: (gameType: GameType, level: number, variant?: 8 | 10) => void;
   onGoToLobby: () => void;
 }
 
@@ -33,6 +33,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
   onGoToLobby,
 }) => {
   const [showCheckersVariantModal, setShowCheckersVariantModal] = useState<boolean>(false);
+  const [trainingLevelModal, setTrainingLevelModal] = useState<{ gameType: GameType; variant?: 8 | 10 } | null>(null);
   // Real registered opponents
   const quickOpponents = opponents.slice(0, 3);
 
@@ -143,7 +144,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
               <button
-                onClick={() => onStartTraining('chess')}
+                onClick={() => setTrainingLevelModal({ gameType: 'chess' })}
                 className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 shadow-md shadow-cyan-500/20 transition active:scale-95"
               >
                 <span>S'entraîner</span>
@@ -189,7 +190,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
 
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80">
               <button
-                onClick={() => onStartTraining('connect4')}
+                onClick={() => onStartTraining('connect4', 5)}
                 className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-display font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 shadow-md shadow-emerald-500/20 transition active:scale-95"
               >
                 <span>S'entraîner</span>
@@ -265,7 +266,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
                 type="button"
                 onClick={() => {
                   setShowCheckersVariantModal(false);
-                  onStartTraining('checkers', 8);
+                  setTrainingLevelModal({ gameType: 'checkers', variant: 8 });
                 }}
                 className="py-3 px-3 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-500 transition shadow-md"
               >
@@ -275,7 +276,7 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
                 type="button"
                 onClick={() => {
                   setShowCheckersVariantModal(false);
-                  onStartTraining('checkers', 10);
+                  setTrainingLevelModal({ gameType: 'checkers', variant: 10 });
                 }}
                 className="py-3 px-3 rounded-xl text-xs font-bold text-white bg-amber-700 hover:bg-amber-600 transition shadow-md"
               >
@@ -285,6 +286,58 @@ export const ArenaView: React.FC<ArenaViewProps> = ({
             <button
               type="button"
               onClick={() => setShowCheckersVariantModal(false)}
+              className="w-full py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"
+            >
+              Annuler
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Training Level Selection Modal */}
+      {trainingLevelModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-sm bg-[#0d1322] border border-cyan-500/40 rounded-2xl p-5 shadow-2xl text-center max-h-[90vh] overflow-y-auto">
+            <h3 className="font-display font-bold text-lg text-white mb-1">
+              NIVEAU DE L'ORDINATEUR
+            </h3>
+            <p className="text-xs text-slate-400 mb-4">
+              Choisis le niveau d'intelligence artificielle :
+            </p>
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              {[
+                { level: 1, label: 'Niveau 1', sub: 'Débutant (10%)' },
+                { level: 2, label: 'Niveau 2', sub: 'Facile (20%)' },
+                { level: 3, label: 'Niveau 3', sub: '30%' },
+                { level: 4, label: 'Niveau 4', sub: '40%' },
+                { level: 5, label: 'Niveau 5', sub: 'Moyen (50%)' },
+                { level: 6, label: 'Niveau 6', sub: '60%' },
+                { level: 7, label: 'Niveau 7', sub: 'Difficile (70%)' },
+                { level: 8, label: 'Niveau 8', sub: '80%' },
+                { level: 9, label: 'Niveau 9', sub: 'Expert (90%)' },
+                { level: 10, label: 'Niveau 10', sub: 'Maître (100%)' },
+              ].map((item) => (
+                <button
+                  key={item.level}
+                  type="button"
+                  onClick={() => {
+                    const gt = trainingLevelModal.gameType;
+                    const v = trainingLevelModal.variant;
+                    setTrainingLevelModal(null);
+                    onStartTraining(gt, item.level, v);
+                  }}
+                  className="py-2.5 px-3 rounded-xl text-left bg-slate-800/80 hover:bg-cyan-600/30 border border-slate-700 hover:border-cyan-500 transition group"
+                >
+                  <div className="font-display font-bold text-xs text-white group-hover:text-cyan-300">
+                    {item.label}
+                  </div>
+                  <div className="text-[10px] text-slate-400">{item.sub}</div>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setTrainingLevelModal(null)}
               className="w-full py-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"
             >
               Annuler

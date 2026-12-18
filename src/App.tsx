@@ -992,21 +992,21 @@ export default function App() {
     }
   };
 
-  const handleStartTraining = (gameType: GameType, variant?: 8 | 10) => {
+  const handleStartTraining = (gameType: GameType, level: number = 5, variant?: 8 | 10) => {
     const computerOpponent: Opponent = {
       id: 'computer_bot',
       name: 'Ordinateur',
       avatar: '',
-      level: 1,
+      level: level,
       winRate: 50,
-      chessElo: 1200,
+      chessElo: 1200 + level * 50,
       defaultStake: 0,
       status: 'ready',
       tapRaceAvgSpeed: 10.0,
       bio: 'Intelligence Artificielle',
       region: 'Entraînement',
     };
-    setActiveGame({ opponent: computerOpponent, gameType, stake: 0, variant: variant || 8 } as any);
+    setActiveGame({ opponent: computerOpponent, gameType, stake: 0, variant: variant || 8, level } as any);
   };
 
   // Challenge Flow Step 3: Game Ends -> Process tokens & commission in Firestore -> Show Results
@@ -1315,6 +1315,7 @@ export default function App() {
             <ChessGame
               opponent={activeGame.opponent}
               stake={activeGame.stake}
+              level={(activeGame as any).level || 5}
               theme={userProfile.theme || 'wood'}
               onChangeTheme={handleUpdateTheme}
               onFinishGame={handleFinishGame}
@@ -1334,6 +1335,7 @@ export default function App() {
           ) : activeGame.gameType === 'checkers' ? (
             <CheckersGame
               variant={(activeGame as any).variant || 8}
+              level={(activeGame as any).level || 5}
               theme={userProfile.theme || 'wood'}
               onChangeTheme={handleUpdateTheme}
               onFinishGame={handleFinishGame}

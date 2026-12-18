@@ -8,6 +8,7 @@ import { ResignConfirmModal } from '../components/ResignConfirmModal';
 interface ChessGameProps {
   opponent: Opponent;
   stake: number;
+  level?: number;
   theme?: 'wood' | 'minimal';
   onChangeTheme?: (theme: 'wood' | 'minimal') => void;
   onFinishGame: (result: 'victory' | 'defeat' | 'draw', scoreDetail?: string, notes?: string) => void;
@@ -165,6 +166,7 @@ const CHESS_PIECE_SVGS: Record<string, (color: string, theme?: 'wood' | 'minimal
 export const ChessGame: React.FC<ChessGameProps> = ({
   opponent,
   stake,
+  level = 5,
   theme = 'wood',
   onChangeTheme,
   onFinishGame,
@@ -175,6 +177,10 @@ export const ChessGame: React.FC<ChessGameProps> = ({
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [legalMoves, setLegalMoves] = useState<Square[]>([]);
   const [lastMove, setLastMove] = useState<{ from: Square; to: Square } | null>(null);
+
+  const [hintsRemaining, setHintsRemaining] = useState<number>(3);
+  const [undosRemaining, setUndosRemaining] = useState<number>(3);
+  const [hintMessage, setHintMessage] = useState<string | null>(null);
 
   // Clocks: 5 minutes (300 seconds) each
   const [playerClock, setPlayerClock] = useState<number>(300);
@@ -268,7 +274,7 @@ export const ChessGame: React.FC<ChessGameProps> = ({
     const delay = Math.floor(Math.random() * 800) + 700;
 
     setTimeout(() => {
-      const bestMove = ChessEngineHelper.getBestMove(chess, opponent.chessElo);
+      const bestMove = ChessEngineHelper.getBestMove(chess, opponent.chessElo, level);
       if (bestMove) {
         if (bestMove.captured) {
           setCapturedByOpponent((prev) => [...prev, bestMove.captured as string]);
@@ -296,7 +302,28 @@ export const ChessGame: React.FC<ChessGameProps> = ({
       }
       setIsAiThinking(false);
     }, delay);
-  }, [chess, opponent, onFinishGame, playSound]);
+  }, [chess, opponent, level, onFinishGame, playSound]);
+
+  const handleGetHint = () => {
+    if (hintsRemaining <= 0 || chess.turn() !== 'w' || chess.isGameOver() || isAiThinking) return;
+    const best = ChessEngineHelper.getBestMove(chess, 2000, 10);
+    if (best) {
+      setHintMessage(`💡 Conseil : Jouer de la case ${best.from} vers ${best.to}`);
+      setHintsRemaining((r) => r - 1);
+    }
+  };
+
+  const handleUndo = () => {
+    if (undosRemaining <= 0 || chess.history().length < 2 || isAiThinking || chess.isGameOver()) return;
+    chess.undo();
+    chess.undo();
+    setFen(chess.fen());
+    setLastMove(null);
+    setSelectedSquare(null);
+    setLegalMoves([]);
+    setHintMessage(null);
+    setUndosRemaining((r) => r - 1);
+  };
 
   // Player clicks square
   const handleSquareClick = (square: Square) => {
@@ -569,8 +596,33 @@ export const ChessGame: React.FC<ChessGameProps> = ({
         </div>
       </div>
 
-      {/* Action Controls: Sound, Draw, Theme, Resign */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {hintMessage && (
+        <div className="mb-2.5 p-2.5 rounded-xl bg-amber-950/80 border border-amber-500/50 text-xs text-amber-200 text-center font-medium flex items-center justify-between">
+          <span>{hintMessage}</span>
+          <button onClick={() => setHintMessage(null)} className="text-amber-400 hover:text-white text-xs px-1.5">✕</button>
+        </div>
+      )}
+
+      {/* Action Controls: Hint, Undo, Sound, Draw, Theme, Resign */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
+        <button
+          onClick={handleGetHint}
+          disabled={hintsRemaining <= 0 || chess.turn() !== 'w' || chess.isGameOver()}
+          className="py-2 px-3 rounded-xl text-xs font-semibold text-amber-300 bg-amber-950/40 hover:bg-amber-900/50 border border-amber-800/60 flex items-center justify-center gap-1.5 transition disabled:opacity-40"
+        >
+          <span>💡</span>
+          <span>Conseil ({hintsRemaining})</span>
+        </button>
+
+        <button
+          onClick={handleUndo}
+          disabled={undosRemaining <= 0 || chess.history().length < 2 || chess.isGameOver()}
+          className="py-2 px-3 rounded-xl text-xs font-semibold text-cyan-300 bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-800/60 flex items-center justify-center gap-1.5 transition disabled:opacity-40"
+        >
+          <span>↶</span>
+          <span>Retour ({undosRemaining})</span>
+        </button>
+
         <button
           onClick={() => setSoundEnabled((v) => !v)}
           className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
@@ -578,20 +630,22 @@ export const ChessGame: React.FC<ChessGameProps> = ({
           {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-cyan-400" /> : <VolumeX className="w-3.5 h-3.5 text-slate-500" />}
           <span>{soundEnabled ? 'Sons On' : 'Muet'}</span>
         </button>
+      </div>
 
+      <div className="grid grid-cols-3 gap-2">
         <button
           onClick={handleOfferDraw}
-          className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
+          className="py-2 px-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1 transition"
         >
           <Handshake className="w-3.5 h-3.5 text-amber-400" />
-          <span>Proposer nulle</span>
+          <span>Nulle</span>
         </button>
 
         {onChangeTheme && (
           <button
             type="button"
             onClick={() => onChangeTheme(theme === 'minimal' ? 'wood' : 'minimal')}
-            className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
+            className="py-2 px-2 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1 transition"
           >
             <span>🎨</span>
             <span>{theme === 'minimal' ? 'Minimal' : 'Bois'}</span>
@@ -600,10 +654,10 @@ export const ChessGame: React.FC<ChessGameProps> = ({
 
         <button
           onClick={handleResign}
-          className="py-2 px-3 rounded-xl text-xs font-semibold text-red-300 bg-red-950/40 hover:bg-red-900/50 border border-red-800/60 flex items-center justify-center gap-1.5 transition"
+          className="py-2 px-2 rounded-xl text-xs font-semibold text-red-300 bg-red-950/40 hover:bg-red-900/50 border border-red-800/60 flex items-center justify-center gap-1 transition"
         >
           <Flag className="w-3.5 h-3.5 text-red-400" />
-          <span>Abandonner</span>
+          <span>Abandon</span>
         </button>
       </div>
 

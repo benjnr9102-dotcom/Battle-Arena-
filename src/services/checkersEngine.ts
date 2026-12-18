@@ -302,14 +302,20 @@ export function executeMove(board: string, variant: 8 | 10, move: CheckersMove):
   };
 }
 
-export function chooseCheckersAiMove(board: string, variant: 8 | 10, turn: CheckersColor): CheckersMove | null {
+export function chooseCheckersAiMove(board: string, variant: 8 | 10, turn: CheckersColor, level: number = 5): CheckersMove | null {
   const legalMoves = getLegalMoves(board, variant, turn);
   if (legalMoves.length === 0) return null;
+
+  const probability = Math.min(1.0, Math.max(0.1, level * 0.1));
 
   // Prioritize captures (jumps), then random among best
   const jumps = legalMoves.filter(m => m.isJump);
   const candidates = jumps.length > 0 ? jumps : legalMoves;
 
-  const randomIndex = Math.floor(Math.random() * candidates.length);
-  return candidates[randomIndex];
+  if (Math.random() > probability) {
+    const randomIndex = Math.floor(Math.random() * candidates.length);
+    return candidates[randomIndex];
+  }
+
+  return candidates[0];
 }
