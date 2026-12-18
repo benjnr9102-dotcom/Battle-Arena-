@@ -852,7 +852,7 @@ export default function App() {
   const handleAcceptIncomingInvite = async (invite: ChallengeInvite) => {
     if (isRespondingInvite) return;
 
-    if ((invite.game === 'chess' || invite.game === 'connect4') && hasActiveChessMatch) {
+    if ((invite.game === 'chess' || invite.game === 'connect4' || invite.game === 'checkers') && hasActiveChessMatch) {
       setIncomingError("Termine ta partie en cours avant d'en lancer une autre.");
       return;
     }
@@ -867,7 +867,7 @@ export default function App() {
       });
       setActiveIncomingInvite(null);
 
-      if (invite.game === 'chess' || invite.game === 'connect4') {
+      if (invite.game === 'chess' || invite.game === 'connect4' || invite.game === 'checkers') {
         setActiveOnlineChessInvite(invite);
       } else {
         setIncomingAcceptedMsg('Défi accepté ! Le duel en ligne arrive bientôt.');
