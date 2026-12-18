@@ -37,7 +37,10 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
   onChangeTheme,
   onQuitToLobby,
 }) => {
-  const variant = invite.variant === 10 ? 10 : 8;
+  const [variant, setVariant] = useState<8 | 10>(() => (Number(invite.variant) === 10 ? 10 : 8));
+  const [activeTheme, setActiveTheme] = useState<'wood' | 'minimal'>(() => {
+    return invite.theme === 'minimal' ? 'minimal' : theme === 'minimal' ? 'minimal' : 'wood';
+  });
   const [board, setBoard] = useState<string>(() => getCheckersStartingBoard(variant));
   const [isReady, setIsReady] = useState<boolean>(false);
   const [loadingText, setLoadingText] = useState<string>('Préparation de la partie...');
@@ -140,11 +143,24 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
       if (data.whitePseudo) setWhitePseudo(data.whitePseudo);
       if (data.blackPseudo) setBlackPseudo(data.blackPseudo);
 
-      const expectedLen = variant * variant;
+      let currentVariant = variant;
+      if (Number(data.variant) === 10 || Number(data.variant) === 8) {
+        currentVariant = Number(data.variant) === 10 ? 10 : 8;
+        setVariant(currentVariant);
+      }
+
+      if (data.theme === 'minimal' || data.theme === 'wood') {
+        setActiveTheme(data.theme);
+        if (onChangeTheme && data.theme !== theme) {
+          onChangeTheme(data.theme);
+        }
+      }
+
+      const expectedLen = currentVariant * currentVariant;
       const nextBoard =
         typeof data.board === 'string' && data.board.length === expectedLen
           ? data.board
-          : getCheckersStartingBoard(variant);
+          : getCheckersStartingBoard(currentVariant);
       setBoard(nextBoard);
 
       if (data.turn === 'w' || data.turn === 'b') {
@@ -191,7 +207,7 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
         markActiveMatch();
       }
     },
-    [clearActiveMatch, markActiveMatch, playSound, variant]
+    [clearActiveMatch, markActiveMatch, onChangeTheme, playSound, theme, variant]
   );
 
   // Initialization & Snapshot
@@ -519,7 +535,7 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
       {/* Checkers Board */}
       <div
         className={`w-full aspect-square rounded-2xl p-2.5 shadow-2xl mb-3 relative select-none border-2 ${
-          theme === 'minimal'
+          activeTheme === 'minimal'
             ? 'bg-[#0b0f19] border-slate-600'
             : 'bg-[#3d2314] border-[#5c351f]'
         } ${isWritingMove ? 'opacity-80 pointer-events-none' : ''}`}
@@ -542,9 +558,9 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
 
               let squareBg = '';
               if (!isDark) {
-                squareBg = theme === 'minimal' ? 'bg-[#f8fafc]' : 'bg-[#f0d9b5]';
+                squareBg = activeTheme === 'minimal' ? 'bg-[#f8fafc]' : 'bg-[#f0d9b5]';
               } else {
-                squareBg = theme === 'minimal' ? 'bg-[#1e293b]' : 'bg-[#8b5a2b]';
+                squareBg = activeTheme === 'minimal' ? 'bg-[#1e293b]' : 'bg-[#8b5a2b]';
               }
 
               return (
@@ -563,11 +579,11 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
                     <div
                       className={`w-[80%] h-[80%] rounded-full flex items-center justify-center shadow-lg transition-transform hover:scale-105 ${
                         piece === '1'
-                          ? theme === 'minimal'
+                          ? activeTheme === 'minimal'
                             ? 'bg-white border-2 border-black text-black font-bold text-xs'
                             : 'bg-gradient-to-br from-white via-slate-100 to-slate-300 border-2 border-cyan-200 text-slate-800'
                           : piece === '2'
-                          ? theme === 'minimal'
+                          ? activeTheme === 'minimal'
                             ? 'bg-[#0f172a] border-2 border-white text-white font-bold text-xs'
                             : 'bg-gradient-to-br from-slate-800 via-slate-900 to-black border-2 border-amber-400 text-amber-300'
                           : piece === '3'
@@ -654,11 +670,15 @@ export const OnlineCheckersGame: React.FC<OnlineCheckersGameProps> = ({
         {onChangeTheme && (
           <button
             type="button"
-            onClick={() => onChangeTheme(theme === 'minimal' ? 'wood' : 'minimal')}
+            onClick={() => {
+              const next = activeTheme === 'minimal' ? 'wood' : 'minimal';
+              setActiveTheme(next);
+              if (onChangeTheme) onChangeTheme(next);
+            }}
             className="py-2 px-3 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 flex items-center justify-center gap-1.5 transition"
           >
             <span>🎨</span>
-            <span>{theme === 'minimal' ? 'Minimal' : 'Bois'}</span>
+            <span>{activeTheme === 'minimal' ? 'Minimal' : 'Bois'}</span>
           </button>
         )}
 
