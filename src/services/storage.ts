@@ -209,6 +209,18 @@ export class StorageService {
     this.saveMatchHistory(history);
   }
 
+  static deleteLocalMatchRecord(id: string): void {
+    const history = this.getMatchHistory();
+    const updated = history.filter((m) => m.id !== id);
+    this.saveMatchHistory(updated);
+  }
+
+  static clearLocalMatchHistory(): void {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.MATCH_HISTORY);
+    } catch (e) {}
+  }
+
   // Token management with 15% platform commission
   // Example: Total pot = 2000 tokens (1000 each)
   // Commission = 300 tokens (15%)

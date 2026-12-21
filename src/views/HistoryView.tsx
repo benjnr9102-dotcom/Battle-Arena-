@@ -1,13 +1,24 @@
 import React, { useState } from 'react';
-import { History, Swords, Zap, Trophy, Frown, Equal, ArrowUpRight, Percent, Calendar } from 'lucide-react';
+import { History, Swords, Zap, Trophy, Frown, Equal, ArrowUpRight, Percent, Calendar, Trash2 } from 'lucide-react';
 import { MatchRecord, GameType } from '../types';
 
 interface HistoryViewProps {
   matchHistory: MatchRecord[];
+  onDeleteMatch?: (matchId: string, isOnline?: boolean) => void;
+  onClearHistory?: () => void;
 }
 
-export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
+export const HistoryView: React.FC<HistoryViewProps> = ({
+  matchHistory,
+  onDeleteMatch,
+  onClearHistory,
+}) => {
   const [filter, setFilter] = useState<'all' | 'chess' | 'connect4' | 'taprace'>('all');
+  const [confirmModal, setConfirmModal] = useState<{
+    type: 'single' | 'all';
+    matchId?: string;
+    isOnline?: boolean;
+  } | null>(null);
 
   const filteredHistory = matchHistory.filter((m) => {
     if (filter === 'chess') return m.gameType === 'chess';
@@ -24,14 +35,27 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
 
   return (
     <div className="w-full max-w-md mx-auto p-3.5 space-y-3.5 pb-24">
-      {/* Title */}
-      <div>
-        <h2 className="font-display font-black text-xl text-white tracking-wider">
-          HISTORIQUE DES COMBATS
-        </h2>
-        <p className="text-xs text-slate-400">
-          Journal officiel des duels et relevé des commissions
-        </p>
+      {/* Title & Clear All Button */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-display font-black text-xl text-white tracking-wider">
+            HISTORIQUE DES COMBATS
+          </h2>
+          <p className="text-xs text-slate-400">
+            Journal officiel des duels et relevé des commissions
+          </p>
+        </div>
+        {matchHistory.length > 0 && onClearHistory && (
+          <button
+            type="button"
+            onClick={() => setConfirmModal({ type: 'all' })}
+            className="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-red-300 bg-red-950/40 hover:bg-red-900/50 border border-red-800/60 flex items-center gap-1 transition shrink-0"
+            title="Tout supprimer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Tout supprimer</span>
+          </button>
+        )}
       </div>
 
       {/* Aggregate Financial Highlights */}
@@ -143,41 +167,55 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
                     </span>
                   </div>
 
-                  {/* Outcome Tag */}
-                  <span
-                    className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${
-                      isVictory
-                        ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
-                        : isDefeat
-                        ? 'bg-red-950/80 text-red-300 border border-red-800'
-                        : 'bg-slate-800 text-slate-300 border border-slate-700'
-                    }`}
-                  >
-                    {isVictory ? (
-                      <>
-                        <Trophy className="w-3 h-3 text-emerald-400" />
-                        {match.stake === 0 ? 'TU GAGNES' : 'VICTOIRE'}
-                      </>
-                    ) : isDefeat ? (
-                      <>
-                        <Frown className="w-3 h-3 text-red-400" />
-                        {match.stake === 0 ? 'ORDINATEUR GAGNE' : 'DÉFAITE'}
-                      </>
-                    ) : (
-                      <>
-                        <Equal className="w-3 h-3 text-slate-400" />
-                        NUL
-                      </>
+                  <div className="flex items-center gap-2">
+                    {/* Outcome Tag */}
+                    <span
+                      className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                        isVictory
+                          ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-800'
+                          : isDefeat
+                          ? 'bg-red-950/80 text-red-300 border border-red-800'
+                          : 'bg-slate-800 text-slate-300 border border-slate-700'
+                      }`}
+                    >
+                      {isVictory ? (
+                        <>
+                          <Trophy className="w-3 h-3 text-emerald-400" />
+                          {match.stake === 0 ? 'TU GAGNES' : 'VICTOIRE'}
+                        </>
+                      ) : isDefeat ? (
+                        <>
+                          <Frown className="w-3 h-3 text-red-400" />
+                          {match.stake === 0 ? 'ORDINATEUR GAGNE' : 'DÉFAITE'}
+                        </>
+                      ) : (
+                        <>
+                          <Equal className="w-3 h-3 text-slate-400" />
+                          NUL
+                        </>
+                      )}
+                    </span>
+
+                    {/* Delete single match button */}
+                    {onDeleteMatch && (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmModal({ type: 'single', matchId: match.id, isOnline: match.isOnline })}
+                        className="p-1 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-950/40 transition"
+                        title="Supprimer cette partie"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     )}
-                  </span>
+                  </div>
                 </div>
 
                 {/* Opponent & Scores */}
                 <div className="flex items-center justify-between bg-[#090d16]/70 border border-slate-800/80 rounded-xl p-2.5">
                   <div className="flex items-center gap-2.5">
-                    {match.stake === 0 ? (
+                    {match.stake === 0 || !match.opponentAvatar ? (
                       <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-600 to-blue-700 flex items-center justify-center text-white text-base ring-1 ring-slate-700">
-                        🤖
+                        {match.stake === 0 ? '🤖' : (match.opponentName?.charAt(0).toUpperCase() || 'J')}
                       </div>
                     ) : (
                       <img
@@ -193,7 +231,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
                       <p className="text-[11px] text-slate-400">
                         {match.playerScore && match.opponentScore
                           ? `${match.playerScore} vs ${match.opponentScore}`
-                          : 'Score homologué'}
+                          : match.playerScore || 'Score homologué'}
                       </p>
                     </div>
                   </div>
@@ -249,6 +287,45 @@ export const HistoryView: React.FC<HistoryViewProps> = ({ matchHistory }) => {
           })
         )}
       </div>
+
+      {/* In-app Confirmation Modal */}
+      {confirmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-150">
+          <div className="w-full max-w-sm bg-[#0d1322] border border-red-500/40 rounded-2xl p-5 shadow-2xl text-center">
+            <h3 className="font-display font-bold text-lg text-white mb-2">
+              {confirmModal.type === 'all' ? 'TOUT SUPPRIMER ?' : 'SUPPRIMER CETTE PARTIE ?'}
+            </h3>
+            <p className="text-xs text-slate-300 mb-5 leading-relaxed">
+              {confirmModal.type === 'all'
+                ? "Voulez-vous supprimer toutes les parties de votre historique ? L'historique des adversaires restera intact."
+                : "Voulez-vous supprimer cette partie de votre historique ? L'historique de votre adversaire restera intact."}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmModal(null)}
+                className="py-2.5 rounded-xl text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirmModal.type === 'all' && onClearHistory) {
+                    onClearHistory();
+                  } else if (confirmModal.matchId && onDeleteMatch) {
+                    onDeleteMatch(confirmModal.matchId, confirmModal.isOnline);
+                  }
+                  setConfirmModal(null);
+                }}
+                className="py-2.5 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-500 transition shadow-md"
+              >
+                Confirmer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

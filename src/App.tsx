@@ -24,6 +24,7 @@ import {
   where,
   serverTimestamp,
   deleteField,
+  arrayUnion,
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
 
@@ -142,7 +143,113 @@ export default function App() {
   });
 
   const [opponents, setOpponents] = useState<Opponent[]>([]);
-  const [matchHistory, setMatchHistory] = useState<MatchRecord[]>(() => StorageService.getMatchHistory());
+  const [onlineMatchHistory, setOnlineMatchHistory] = useState<MatchRecord[]>([]);
+  const [localMatchHistory, setLocalMatchHistory] = useState<MatchRecord[]>(() => StorageService.getMatchHistory());
+
+  useEffect(() => {
+    if (!currentUser) {
+      setOnlineMatchHistory([]);
+      return;
+    }
+
+    const matchesRef = collection(db, 'matches');
+    const qWhite = query(matchesRef, where('whiteUid', '==', currentUser.uid), where('status', '==', 'finished'));
+    const qBlack = query(matchesRef, where('blackUid', '==', currentUser.uid), where('status', '==', 'finished'));
+
+    const unsubWhite = onSnapshot(qWhite, (snapWhite) => {
+      const unsubBlack = onSnapshot(qBlack, (snapBlack) => {
+        const map = new Map<string, MatchRecord>();
+        const processDoc = (docSnap: any) => {
+          const data = docSnap.data();
+          const masqueePour = data.masqueePour || [];
+          if (masqueePour.includes(currentUser.uid)) return;
+
+          const isWhite = currentUser.uid === data.whiteUid;
+          const gameType: GameType = normalizeGameType(data.game);
+          const opponentName = isWhite ? data.blackPseudo || 'Adversaire' : data.whitePseudo || 'Adversaire';
+          const stake = Number(data.stake) || 1000;
+          const totalPot = stake * 2;
+          const platformFee = data.result === 'draw' ? 0 : Math.round(totalPot * 0.15);
+
+          let result: 'victory' | 'defeat' | 'draw' = 'draw';
+          let payout = stake;
+          if (data.result === 'draw') {
+            result = 'draw';
+            payout = stake;
+          } else if (
+            (data.result === 'white' && isWhite) ||
+            (data.result === 'black' && !isWhite)
+          ) {
+            result = 'victory';
+            payout = totalPot - platformFee;
+          } else {
+            result = 'defeat';
+            payout = 0;
+          }
+
+          const dateMs = getTimestampMs(data.lastMoveAt || data.createdAt) || Date.now();
+
+          map.set(docSnap.id, {
+            id: docSnap.id,
+            gameType,
+            opponentName,
+            opponentAvatar: '',
+            stake,
+            totalPot,
+            platformFee,
+            payout,
+            result,
+            playerScore: data.endReason ? `Fin: ${data.endReason}` : 'Terminé',
+            date: new Date(dateMs).toISOString(),
+            notes: `Duel en ligne (${gameType})`,
+            isOnline: true,
+          });
+        };
+
+        snapWhite.forEach(processDoc);
+        snapBlack.forEach(processDoc);
+
+        const records = Array.from(map.values());
+        records.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        setOnlineMatchHistory(records);
+      });
+      return () => unsubBlack();
+    });
+
+    return () => {
+      unsubWhite();
+    };
+  }, [currentUser]);
+
+  const handleDeleteMatch = async (matchId: string, isOnline?: boolean) => {
+    if (isOnline && currentUser) {
+      try {
+        await updateDoc(doc(db, 'matches', matchId), {
+          masqueePour: arrayUnion(currentUser.uid),
+        });
+      } catch (err) {
+        console.error('Erreur masquage partie en ligne:', err);
+      }
+    } else {
+      StorageService.deleteLocalMatchRecord(matchId);
+      setLocalMatchHistory(StorageService.getMatchHistory());
+    }
+  };
+
+  const handleClearHistory = async () => {
+    if (currentUser) {
+      for (const m of onlineMatchHistory) {
+        try {
+          await updateDoc(doc(db, 'matches', m.id), {
+            masqueePour: arrayUnion(currentUser.uid),
+          });
+        } catch (err) {}
+      }
+    }
+    StorageService.clearLocalMatchHistory();
+    setLocalMatchHistory([]);
+    setOnlineMatchHistory([]);
+  };
 
   // Modal & Flow States
   const [showPWAInfo, setShowPWAInfo] = useState<boolean>(false);
@@ -1074,7 +1181,7 @@ export default function App() {
       };
 
       StorageService.addMatchRecord(newRecord);
-      setMatchHistory(StorageService.getMatchHistory());
+      setLocalMatchHistory(StorageService.getMatchHistory());
       setActiveGame(null);
       setCompletedMatchRecord(newRecord);
     } catch (err) {
@@ -1416,7 +1523,13 @@ export default function App() {
             )}
 
             {currentTab === 'history' && (
-              <HistoryView matchHistory={matchHistory} />
+              <HistoryView
+                matchHistory={[...onlineMatchHistory, ...localMatchHistory].sort(
+                  (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+                )}
+                onDeleteMatch={handleDeleteMatch}
+                onClearHistory={handleClearHistory}
+              />
             )}
 
             {currentTab === 'profile' && (
@@ -1436,7 +1549,7 @@ export default function App() {
       </main>
 
       {/* Bottom Navigation (Hidden during active match) */}
-      {!activeGame && !activeOnlineChessInvite && (
+      {!activeGame && !activeOnlineChessInvite && !activeMatchId && (
         <BottomNav
           currentTab={currentTab}
           onSelectTab={(tab) => setCurrentTab(tab)}

@@ -30,6 +30,7 @@ export interface MatchRecord {
   opponentScore?: number | string;
   date: string; // ISO string
   notes?: string;
+  isOnline?: boolean;
 }
 
 export interface UserProfile {
