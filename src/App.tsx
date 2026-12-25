@@ -878,18 +878,25 @@ export default function App() {
       setInviteSubmitError('');
 
       try {
-        const docRef = await addDoc(collection(db, 'challenges'), {
+        const challengeData: any = {
           fromUid: currentUser.uid,
           toUid: opponent.id,
           fromPseudo: userProfile.username || 'Joueur',
           toPseudo: opponent.name,
           game: validGame,
-          variant: variant || (validGame === 'checkers' ? 8 : undefined),
-          theme: theme || ((validGame === 'chess' || validGame === 'checkers') ? 'wood' : undefined),
           stake: validStake,
           status: 'pending',
           createdAt: serverTimestamp(),
-        });
+        };
+
+        if (validGame === 'chess') {
+          challengeData.theme = theme || 'wood';
+        } else if (validGame === 'checkers') {
+          challengeData.theme = theme || 'wood';
+          challengeData.variant = variant === 10 ? 10 : 8;
+        }
+
+        const docRef = await addDoc(collection(db, 'challenges'), challengeData);
 
         setChallengeTarget(null);
         setOutgoingTimedOut(false);
@@ -906,9 +913,10 @@ export default function App() {
           status: 'pending',
           createdAtMs: Date.now(),
         });
-      } catch (err) {
+      } catch (err: any) {
         console.error('Erreur envoi invitation:', err);
-        setInviteSubmitError("Impossible d'envoyer l'invitation pour le moment. Réessaie dans un instant.");
+        const errCode = err?.code ? ` [Code: ${err.code}]` : err?.message ? ` [${err.message}]` : '';
+        setInviteSubmitError(`Impossible d'envoyer l'invitation.${errCode}`);
       } finally {
         setIsSubmittingInvite(false);
       }
